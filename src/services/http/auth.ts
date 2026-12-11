@@ -1,7 +1,7 @@
 import 'server-only';
 import { apiRequest } from '@/lib/http/api-client';
 import { ApiError } from '@/lib/http/errors';
-import { callAuth } from '@/server/auth/backend-session';
+import { callAuth, loginTimeoutMs } from '@/server/auth/backend-session';
 import type { Role, SessionUser } from '@/types/domain';
 import type { AuthResult, AuthService } from '../contracts';
 import { nullOn401 } from './shared';
@@ -48,9 +48,11 @@ async function me(token: string): Promise<SessionUser | null> {
 
 async function login(path: string, body: unknown): Promise<AuthResult | null> {
   // callAuth (no apiRequest): hace falta leer la cookie de renovación que manda el backend.
-  const { status, json, refreshToken } = await callAuth(path, { body });
+  const { status, json, refreshToken } = await callAuth(path, { body, timeoutMs: loginTimeoutMs() });
   if (status === 401) return null;
   if (status === 429) throw new ApiError('rate_limited', `POST ${path} → 429`, 429);
+  // 502/503/504: el proxy de Render responde así mientras el backend despierta; no es un error de la cuenta.
+  if (status === 502 || status === 503 || status === 504) throw new ApiError('unavailable', `POST ${path} → ${status}`, status);
   const result = json as Partial<BackendToken> | undefined;
   if (status !== 200 || typeof result?.accessToken !== 'string' || typeof result.expiresIn !== 'number') {
     throw new ApiError(status === 400 ? 'validation' : 'server', `POST ${path} → ${status}`, status);

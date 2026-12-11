@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { jwtExpiresAt, needsRenewal, refreshTokenFrom, renewBackendSession } from './backend-session';
+import { callAuth, jwtExpiresAt, loginTimeoutMs, needsRenewal, refreshTokenFrom, renewBackendSession } from './backend-session';
 
 const jwt = (exp: number) => `x.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.y`;
 
@@ -50,5 +50,50 @@ describe('renewBackendSession', () => {
 
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed'); }));
     expect(await renewBackendSession('token-caido')).toBe('unavailable');
+  });
+});
+
+describe('loginTimeoutMs', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('por defecto da 30 s al ingreso (más que los 8 s de las demás llamadas)', () => {
+    vi.stubEnv('AUTH_TIMEOUT_MS', '');
+    expect(loginTimeoutMs()).toBe(30_000);
+  });
+
+  it('se configura con AUTH_TIMEOUT_MS y se acota a 1 s – 120 s', () => {
+    vi.stubEnv('AUTH_TIMEOUT_MS', '45000');
+    expect(loginTimeoutMs()).toBe(45_000);
+    vi.stubEnv('AUTH_TIMEOUT_MS', '999999');
+    expect(loginTimeoutMs()).toBe(120_000);
+    vi.stubEnv('AUTH_TIMEOUT_MS', '50');
+    expect(loginTimeoutMs()).toBe(30_000);
+    vi.stubEnv('AUTH_TIMEOUT_MS', 'mucho');
+    expect(loginTimeoutMs()).toBe(30_000);
+  });
+});
+
+describe('callAuth', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('un corte por tiempo sale como error de timeout, no como un fallo genérico', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new DOMException('The operation timed out.', 'TimeoutError'); }));
+    await expect(callAuth('/auth/student/login', { body: {} })).rejects.toMatchObject({ name: 'ApiError', code: 'timeout' });
+  });
+
+  it('una caída de red sale como error de red', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed'); }));
+    await expect(callAuth('/auth/student/login', { body: {} })).rejects.toMatchObject({ name: 'ApiError', code: 'network' });
+  });
+
+  it('usa el límite que pide quien llama y 8 s si no pide ninguno', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    await callAuth('/auth/student/login', { body: {}, timeoutMs: 30_000 });
+    await callAuth('/auth/refresh', { refreshToken: 'x' });
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([30_000, 8000]);
   });
 });

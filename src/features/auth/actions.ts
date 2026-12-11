@@ -1,7 +1,7 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { toUserMessage } from '@/lib/http/errors';
+import { loginErrorMessage } from '@/lib/http/errors';
 import { cleanText, clientIp, limiters } from '@/server/action-utils';
 import { HOME_BY_ROLE, areaOf } from '@/server/auth/constants';
 import { clearSession, readRefreshToken, readSessionToken, writeSession } from '@/server/auth/session';
@@ -37,7 +37,7 @@ async function attemptLogin(kind: 'student' | 'family', formData: FormData, logi
   try {
     result = await login();
   } catch (error) {
-    return { error: toUserMessage(error) };
+    return { error: loginErrorMessage(error) };
   }
 
   if (!result) {

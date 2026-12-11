@@ -63,3 +63,17 @@ export function toUserMessage(error: unknown): string {
   if (error.detail && SHOWS_DETAIL.has(error.code)) return error.detail;
   return userMessages[error.code];
 }
+
+const WAKING_MESSAGE =
+  'El aula estaba en reposo y se está despertando. Puede tardar un par de minutos: espera un momento y vuelve a intentarlo.';
+
+/**
+ * Mensaje para el ingreso. Si el backend no respondió a tiempo (dormido, arrancando o sin conexión desde el
+ * servidor), lo normal es que esté despertando: se le dice a la persona que espere, no que algo falló.
+ */
+export function loginErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && (error.code === 'timeout' || error.code === 'network' || error.code === 'unavailable')) {
+    return WAKING_MESSAGE;
+  }
+  return toUserMessage(error);
+}

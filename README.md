@@ -181,6 +181,7 @@ Principios:
 | Dónde | Regla |
 |-------|-------|
 | Peticiones a .NET | Límite por petición (`API_TIMEOUT_MS`, 8 s; tutor 20 s) + 1 reintento solo en GET ante 502/503/504 |
+| Ingreso al backend | `AUTH_TIMEOUT_MS` (30 s por defecto, máx. 120 s): la contraseña se verifica con Argon2 y, con el backend recién despertado, tarda más de 8 s. La renovación y el cierre de sesión siguen en 8 s |
 | Ingreso | 5 intentos / 5 min por IP y tipo de cuenta; mensaje con intentos restantes y tiempo de espera |
 | Tutor IA | 12 mensajes / min por alumno (servidor) + enfriamiento de 1,2 s en el navegador; 300 caracteres máx. |
 | Práctica | 40 comprobaciones / min por alumno |

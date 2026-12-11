@@ -8,8 +8,13 @@
 //
 // Sin `server-only`: lo importa también proxy.ts. Lee process.env directamente.
 
+import { ApiError } from '@/lib/http/errors';
+
 const BACKEND_REFRESH_COOKIE = 'aula_virtual_refresh';
+/** Límite de la renovación y el cierre de sesión (llamadas cortas). */
 const TIMEOUT_MS = 8000;
+const DEFAULT_LOGIN_TIMEOUT_MS = 30_000;
+const MAX_LOGIN_TIMEOUT_MS = 120_000;
 const SHARED_RESULT_MS = 30_000;
 /** Se renueva un poco antes de que venza, para no llegar al backend con un token ya expirado. */
 export const RENEW_BEFORE_SEC = 60;
@@ -18,6 +23,16 @@ export const usesBackendSession = () => process.env.API_MODE === 'http' || proce
 
 /** Vida de la sesión en el navegador: la del token de renovación del backend (por defecto 7 días). */
 export const SESSION_MAX_AGE_SEC = Math.max(1, Number(process.env.SESSION_MAX_AGE_DAYS) || 7) * 24 * 60 * 60;
+
+/**
+ * Tiempo máximo de la llamada de INGRESO (`AUTH_TIMEOUT_MS`, por defecto 30 s). Es mayor que el de las demás
+ * porque verificar la contraseña (Argon2) es costoso a propósito y con el backend recién despertado tarda
+ * más de 8 s. `API_TIMEOUT_MS` no la controla: usa otro cliente.
+ */
+export function loginTimeoutMs(): number {
+  const value = Number(process.env.AUTH_TIMEOUT_MS);
+  return Number.isFinite(value) && value >= 1000 ? Math.min(value, MAX_LOGIN_TIMEOUT_MS) : DEFAULT_LOGIN_TIMEOUT_MS;
+}
 
 const apiBase = () => (process.env.API_BASE_URL ?? '').replace(/\/$/, '');
 
@@ -48,20 +63,31 @@ export function refreshTokenFrom(response: Response): string | null {
 }
 
 /** Llamada a /auth/* que necesita ver o enviar la cookie de renovación (apiRequest no expone cabeceras). */
-export async function callAuth(path: string, options: { body?: unknown; refreshToken?: string | null; accessToken?: string }): Promise<AuthCall> {
+export async function callAuth(
+  path: string,
+  options: { body?: unknown; refreshToken?: string | null; accessToken?: string; timeoutMs?: number },
+): Promise<AuthCall> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.refreshToken) headers.Cookie = `${BACKEND_REFRESH_COOKIE}=${encodeURIComponent(options.refreshToken)}`;
   if (options.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
 
-  const response = await fetch(`${apiBase()}${path}`, {
-    method: 'POST',
-    headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    cache: 'no-store',
-  });
-  const text = await response.text();
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(`${apiBase()}${path}`, {
+      method: 'POST',
+      headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      signal: AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS),
+      cache: 'no-store',
+    });
+    text = await response.text();
+  } catch (error) {
+    // Un corte por tiempo o por red es «el backend no respondió», no un fallo nuestro: error tipado, no genérico.
+    const isTimeout = error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError');
+    throw new ApiError(isTimeout ? 'timeout' : 'network', `POST ${path}: ${(error as Error).message}`);
+  }
   let json: unknown;
   try {
     json = text ? JSON.parse(text) : undefined;
