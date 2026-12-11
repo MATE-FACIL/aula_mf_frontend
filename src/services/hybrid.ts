@@ -1,6 +1,8 @@
 import 'server-only';
+import { ApiError } from '@/lib/http/errors';
 import type { RequestContext, Services } from './contracts';
 import { httpAdmin } from './http/admin';
+import { fetchTasks, httpAssignments } from './http/assignments';
 import { httpConsent } from './http/consent';
 import { backendAuth } from './http/auth';
 import { fetchLiveSchedule } from './http/classes';
@@ -22,7 +24,8 @@ import { demoUserFor, mockServices } from './mock';
 //    (SCRUM-50/51/52, 53 y 67).
 //  - Práctica del alumno (SCRUM-59/60/61), panel del profesor (SCRUM-69/70) y diagnóstico de entrada
 //    (SCRUM-48/49) → API real.
-//  - El resto de lo que ven el alumno y la familia (lecciones, tareas, tutor…) → datos mock, porque el
+//  - Tareas del alumno y del profesor (SCRUM-65/66) → API real.
+//  - El resto de lo que ven el alumno y la familia (lecciones, tutor…) → datos mock, porque el
 //    backend aún no tiene esos módulos.
 //
 // El rol de la sesión lo decide el backend (`/auth/me` → roles), no el formulario de ingreso.
@@ -47,12 +50,13 @@ export const hybridServices: Services = {
   teacher: httpTeacher,
   diagnostic: httpDiagnostic,
   studentContent: httpStudentContent,
+  assignments: httpAssignments,
   students: {
     ...demoStudents,
-    // Mock y clases reales en paralelo: una sola espera.
+    // Mock, clases y tareas reales en paralelo: una sola espera.
     async getDashboard(ctx) {
-      const [dashboard, live] = await Promise.all([demoStudents.getDashboard(ctx), fetchLiveSchedule(ctx)]);
-      return { ...dashboard, classes: upcoming(live.classes, Date.now()) };
+      const [dashboard, live, tasks] = await Promise.all([demoStudents.getDashboard(ctx), fetchLiveSchedule(ctx), fetchTasks(ctx, 3)]);
+      return { ...dashboard, classes: upcoming(live.classes, Date.now()), tasks };
     },
     // Mi ruta (SCRUM-57): nivel, avance y sesiones reales; frecuencia y laboratorios del año siguen de ejemplo.
     async getLearningPath(ctx) {
@@ -67,10 +71,14 @@ export const hybridServices: Services = {
   assessments: httpAssessments,
   schedule: {
     ...demoSchedule,
-    // Clases y asistencia reales (SCRUM-50/53) junto a las tareas de ejemplo: tres fuentes, una sola espera.
+    // Clases, asistencia (SCRUM-50/53) y tareas (SCRUM-65/66) reales junto a los materiales de ejemplo: una sola espera.
     async getSchedule(ctx) {
-      const [demo, live, attendance] = await Promise.all([demoSchedule.getSchedule(ctx), fetchLiveSchedule(ctx), fetchStudentAttendance(ctx)]);
-      return { ...demo, ...live, attendance: attendance.records, attendanceSummary: attendance.summary };
+      const [demo, live, attendance, tasks] = await Promise.all([demoSchedule.getSchedule(ctx), fetchLiveSchedule(ctx), fetchStudentAttendance(ctx), fetchTasks(ctx)]);
+      return { ...demo, ...live, tasks, attendance: attendance.records, attendanceSummary: attendance.summary };
+    },
+    // La entrega real va por `assignments` (pantalla de la tarea).
+    submitTask: async () => {
+      throw new ApiError('validation', 'Abre la tarea para entregarla.', 400);
     },
   },
   // Hijos reales del padre (sin datos de ejemplo mezclados: serían de otro niño).

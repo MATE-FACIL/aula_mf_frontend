@@ -231,6 +231,8 @@ export interface Task {
   dueLabel: string;
   status: TaskStatus;
   teacherComment?: string;
+  /** Tarea real (SCRUM-65/66): su pantalla propia, con el formulario de entrega. Sin esto, es la de ejemplo y se entrega en la tarjeta. */
+  href?: string;
 }
 
 export type AttendanceStatus = 'present' | 'late' | 'absent';

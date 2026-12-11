@@ -1,7 +1,9 @@
 import 'server-only';
 import { apiRequest } from '@/lib/http/api-client';
+import { ApiError } from '@/lib/http/errors';
 import type { Services } from '../contracts';
 import { httpAdmin } from './admin';
+import { fetchTasks, httpAssignments } from './assignments';
 import { httpDiagnostic } from './diagnostic';
 import { backendAuth } from './auth';
 import { fetchLiveSchedule } from './classes';
@@ -26,6 +28,7 @@ export const httpServices: Services = {
   teacher: httpTeacher,
   diagnostic: httpDiagnostic,
   studentContent: httpStudentContent,
+  assignments: httpAssignments,
 
   students: {
     getProfile: ({ token }) => apiRequest('/students/me', { token }),
@@ -54,14 +57,16 @@ export const httpServices: Services = {
   assessments: httpAssessments,
 
   schedule: {
-    // Clases, calendario (SCRUM-50/51/52) y asistencia (SCRUM-53) reales, en paralelo. Tareas y materiales aún no existen.
+    // Clases, calendario (SCRUM-50/51/52), asistencia (SCRUM-53) y tareas (SCRUM-65/66) reales, en paralelo. Los materiales
+    // sueltos aún no existen (están en las lecciones).
     getSchedule: async (ctx) => {
-      const [live, attendance] = await Promise.all([fetchLiveSchedule(ctx), fetchStudentAttendance(ctx)]);
-      return { ...live, tasks: [], attendance: attendance.records, attendanceSummary: attendance.summary, materials: [] };
+      const [live, attendance, tasks] = await Promise.all([fetchLiveSchedule(ctx), fetchStudentAttendance(ctx), fetchTasks(ctx)]);
+      return { ...live, tasks, attendance: attendance.records, attendanceSummary: attendance.summary, materials: [] };
     },
-    // Los archivos deben subirse directo al almacenamiento con una URL firmada; aquí solo van sus nombres.
-    submitTask: ({ token }, taskId, submission) =>
-      apiRequest(`/tasks/${enc(taskId)}/submissions`, { method: 'POST', token, body: submission }),
+    // La entrega real va por `assignments` (pantalla de la tarea): aquí no hay nada que enviar.
+    submitTask: async () => {
+      throw new ApiError('validation', 'Abre la tarea para entregarla.', 400);
+    },
   },
 
   family: {

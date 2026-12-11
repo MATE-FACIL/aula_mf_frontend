@@ -51,7 +51,9 @@ Datos de prueba (solo modo mock; también aparecen en la pantalla de ingreso). G
 | `/lecciones`    | alumno  | Selector Matemáticas / Laboratorio · clase grabada con capítulos · práctica · materiales · entrega del lab · tutor IA. |
 | `/evaluaciones` | alumno  | Prueba de entrada, semanales **con límite de tiempo** y calificación por competencia; el tutor se pausa. |
 | `/clases`       | alumno  | Calendario semanal en la zona horaria de la familia, entregas, materiales, clases en vivo, asistencia. |
+| `/tareas`       | alumno  | **Tareas reales (SCRUM-65/66):** lista con estado y nota; detalle con instrucciones, entrega de texto y/o un archivo (PDF, imagen o ZIP de hasta 10 MB, subido directo al almacenamiento), cambios hasta el plazo y la nota sobre 20 con comentario. Solo con backend (`API_MODE=hybrid` o `http`). |
 | `/logros`       | alumno  | Estrellas, insignias, portafolio (enlace para compartir), certificados con código verificable. |
+| `/profesor/tareas/…` | profesor | Crear y publicar tareas por grupo, ver quién entregó, abrir cada entrega con su historial de versiones y calificar sobre 20 (también corregir la nota). |
 | `/familia`      | familia | Por hijo: resumen, evaluaciones, asistencia, proyectos, certificados, mensajes, membresía. Informe imprimible/PDF. |
 
 Interactividad: estrellas que suben en vivo en la cabecera, avisos con marcado de leídos, menú de perfil,
@@ -154,7 +156,11 @@ Principios:
 | POST | `/evaluations/{id}/attempts` | `QuizAttempt` (el servidor fija `deadline`) |
 | POST | `/evaluations/attempts/{id}/submit` | `QuizResult` (marca `late` si llega tarde) |
 | GET  | `/students/me/schedule` | `Schedule` |
-| POST | `/tasks/{id}/submissions` | `Task` |
+| POST | `/tasks/{id}/submissions` | `Task` (solo modo demo: las tareas reales usan las rutas de abajo) |
+| GET | `/students/me/assignments` · `/students/me/assignments/{id}` | tareas del alumno y su detalle (estado, `canSubmit`, entrega) |
+| POST/PUT | `/students/me/assignments/{id}/uploads` · `/students/me/assignments/{id}/submission` | permiso de subida de un archivo · entregar o cambiar la entrega |
+| GET/POST/PUT/DELETE | `/teachers/me/groups/{id}/assignments` · `/teachers/me/assignments/{id}` | tareas del grupo del profesor |
+| GET/PUT | `/teachers/me/assignments/{id}/submissions[/{studentUserId}[/grade]]` | entregas de una tarea, una entrega con sus versiones, y calificar |
 | GET/POST | `/families/me/children` · `/families/me/messages` · `/families/me/membership` | vistas de familia |
 | GET/POST | `/notifications` · `/notifications/read-all` | avisos |
 

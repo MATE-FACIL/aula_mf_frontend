@@ -5,6 +5,7 @@ import { addDaysToKey, formatTime, localDateKey, weekdayOfKey, zonedDateTime } f
 import type { AppNotification, CalendarEvent, ChatMessage, ChildOverview, EvaluationSummary, LiveClass, QuizQuestion, Role, SessionUser, Task } from '@/types/domain';
 import type { RequestContext, Schedule, Services } from '../contracts';
 import { mockAdmin, mockTeacher } from './admin';
+import { mockAssignments } from './assignments';
 import { mockAcceptConsent, mockGetConsent, type MockChild } from './consent';
 import * as data from './data';
 import { checkFractionAnswer, gradeQuiz } from './grading';
@@ -399,4 +400,5 @@ export const mockServices: Services = {
   teacher: mockTeacher,
   diagnostic: mockDiagnostic,
   studentContent: mockStudentContent,
+  assignments: mockAssignments,
 };

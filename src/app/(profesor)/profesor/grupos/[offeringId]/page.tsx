@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Kpi, PageSkeleton, SectionTitle } from '@/components/ui/primitives';
 import { isUuid } from '@/features/admin/validation';
+import { GroupAssignments } from '@/features/assignments/components/teacher-assignments';
 import { GroupEvaluations } from '@/features/evaluations/components/teacher-evaluations';
 import { SessionsTable, StudentsTable } from '@/features/teacher/components/teacher';
 import styles from '@/features/teacher/components/teacher.module.css';
@@ -29,7 +30,9 @@ async function Group({ params }: Pick<Props, 'params'>) {
   const [ctx, { offeringId }] = await Promise.all([requireSession('teacher'), params]);
   if (!isUuid(offeringId)) notFound();
   // UNA petición: el backend arma clases, asistencia y avance de práctica con un número fijo de consultas.
-  const [detail, evaluations] = await Promise.all([services.teacher.getGroup(ctx, offeringId), services.teacher.listEvaluations(ctx, offeringId)]);
+  const [detail, evaluations, assignments] = await Promise.all([
+    services.teacher.getGroup(ctx, offeringId), services.teacher.listEvaluations(ctx, offeringId), services.assignments.listForGroup(ctx, offeringId),
+  ]);
   if (!detail) notFound();
 
   const { group, students, sessions } = detail;
@@ -57,6 +60,9 @@ async function Group({ params }: Pick<Props, 'params'>) {
       </section>
       <section className="section" aria-labelledby="evaluations-title">
         <GroupEvaluations offeringId={offeringId} evaluations={evaluations ?? []} now={ctx.requestedAt} />
+      </section>
+      <section className="section" aria-labelledby="assignments-title">
+        <GroupAssignments offeringId={offeringId} assignments={assignments ?? []} now={ctx.requestedAt} />
       </section>
       <section className="section" aria-labelledby="students-title">
         <SectionTitle title={<span id="students-title">Alumnos</span>} />

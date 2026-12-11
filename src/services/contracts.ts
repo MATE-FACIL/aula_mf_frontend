@@ -60,6 +60,17 @@ import type {
   UserListFilters,
 } from '@/types/admin';
 import type {
+  AssignmentPayload,
+  GradePayload,
+  StudentAssignment,
+  StudentAssignmentDetail,
+  SubmitPayload,
+  TeacherAssignment,
+  TeacherSubmissionDetail,
+  TeacherSubmissions,
+  AssignmentUploadGrant,
+} from '@/types/assignments';
+import type {
   DiagnosticAnswerResult,
   DiagnosticFilter,
   DiagnosticPage,
@@ -301,6 +312,32 @@ export interface TeacherService {
 }
 
 /**
+ * Entrega de tareas (SCRUM-65/66). El profesor publica tareas en sus grupos y las califica sobre 20; el alumno matriculado
+ * entrega texto, un archivo (PDF, imagen o ZIP de hasta 10 MB) o ambos. Lo que no es de quien pregunta → null / 404.
+ * El archivo del alumno sube directo al almacenamiento con un permiso corto: nunca pasa por el aula.
+ */
+export interface AssignmentService {
+  // Alumno
+  listMine(ctx: RequestContext): Promise<StudentAssignment[]>;
+  getMine(ctx: RequestContext, assignmentId: string): Promise<StudentAssignmentDetail | null>;
+  /** 503 si el ambiente no tiene almacenamiento: la entrega de solo texto sigue funcionando. */
+  grantUpload(ctx: RequestContext, assignmentId: string, contentType: string, size: number): Promise<AssignmentUploadGrant>;
+  submit(ctx: RequestContext, assignmentId: string, payload: SubmitPayload): Promise<StudentAssignmentDetail>;
+
+  // Profesor
+  listForGroup(ctx: RequestContext, offeringId: string): Promise<TeacherAssignment[] | null>;
+  getAssignment(ctx: RequestContext, assignmentId: string): Promise<TeacherAssignment | null>;
+  createAssignment(ctx: RequestContext, offeringId: string, payload: AssignmentPayload): Promise<TeacherAssignment>;
+  /** 409 al despublicar una tarea que ya tiene entregas. */
+  updateAssignment(ctx: RequestContext, assignmentId: string, payload: AssignmentPayload): Promise<TeacherAssignment>;
+  /** 409 si ya tiene entregas. */
+  deleteAssignment(ctx: RequestContext, assignmentId: string): Promise<void>;
+  listSubmissions(ctx: RequestContext, assignmentId: string): Promise<TeacherSubmissions | null>;
+  getSubmission(ctx: RequestContext, assignmentId: string, studentUserId: string): Promise<TeacherSubmissionDetail | null>;
+  grade(ctx: RequestContext, assignmentId: string, studentUserId: string, payload: GradePayload): Promise<TeacherSubmissionDetail>;
+}
+
+/**
  * Diagnóstico de entrada (SCRUM-48/49): el alumno lo rinde una vez por etapa y recibe el resultado por tema y un
  * nivel sugerido; el profesor (o el administrador) revisa cada respuesta y confirma el nivel.
  */
@@ -337,4 +374,5 @@ export interface Services {
   teacher: TeacherService;
   diagnostic: DiagnosticService;
   studentContent: StudentContentService;
+  assignments: AssignmentService;
 }
