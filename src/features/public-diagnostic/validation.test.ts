@@ -17,7 +17,7 @@ describe('parseExamEntry', () => {
     expect(parseExamEntry(' Rosa@Correo.pe ')).toEqual({ email: 'rosa@correo.pe' });
   });
   it('normaliza el código de acceso (espacios, guiones, mayúsculas)', () => {
-    expect(parseExamEntry('ab7k-2m9p')).toEqual({ accessCode: 'AB7K2M9P' });
+    expect(parseExamEntry('ab7-k2m')).toEqual({ accessCode: 'AB7K2M' });
   });
   it('rechaza entradas que no son ni correo ni código', () => {
     expect(parseExamEntry('')).toBeNull();

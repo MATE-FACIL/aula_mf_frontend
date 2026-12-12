@@ -4,8 +4,8 @@ import type { ExamEntry, RegistrationInput, SchoolType, Stage } from './types';
 // Validaciones puras (sin servidor) compartidas por el formulario y las Server Actions.
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** Código de 8 caracteres sin 0, O, 1, I, L para no confundirlos al leerlos. */
-export const ACCESS_CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
+/** Código de 6 caracteres sin 0, O, 1, I, L para no confundirlos al leerlos (igual que el backend). */
+export const ACCESS_CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 export const ACCESS_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 export const GRADES_BY_STAGE: Record<Stage, number> = { primary: 6, secondary: 5 };

@@ -18,7 +18,7 @@ export function EntryForm({ notice }: { notice?: string }) {
           Correo del padre o código de acceso
           <input className="input" name="entry" autoComplete="off" autoCapitalize="characters" spellCheck={false} required aria-describedby="entry-help" />
         </label>
-        <p id="entry-help" className={styles.muted}>Con el código, pon las 8 letras o números. Puedes escribirlo con guion.</p>
+        <p id="entry-help" className={styles.muted}>Con el código, pon las 6 letras o números. Puedes escribirlo con guion.</p>
         {state.error && <p className={styles.error} role="alert">{state.error}</p>}
         <button type="submit" className="btn btn--primary btn--lg" disabled={pending} aria-busy={pending}>
           {pending ? 'Entrando…' : 'Entrar al examen'}

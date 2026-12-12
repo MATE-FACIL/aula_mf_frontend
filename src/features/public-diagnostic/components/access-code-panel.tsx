@@ -9,7 +9,7 @@ import styles from '../public-diagnostic.module.css';
 
 export function AccessCodePanel({ result }: { result: RegistrationResult }) {
   const [later, setLater] = useState(false);
-  const code = `${result.accessCode.slice(0, 4)}-${result.accessCode.slice(4)}`;
+  const code = `${result.accessCode.slice(0, 3)}-${result.accessCode.slice(3)}`;
 
   return (
     <section className={styles.card} aria-labelledby="registro-listo">

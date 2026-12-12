@@ -137,7 +137,7 @@ const store: Store = (globalStore.__publicDiagnosticMock ??= {
 
 const newAccessCode = () => {
   for (;;) {
-    const code = Array.from({ length: 8 }, () => ACCESS_CODE_ALPHABET[randomInt(ACCESS_CODE_ALPHABET.length)]).join('');
+    const code = Array.from({ length: 6 }, () => ACCESS_CODE_ALPHABET[randomInt(ACCESS_CODE_ALPHABET.length)]).join('');
     if (!store.byCode.has(code)) return code;
   }
 };
