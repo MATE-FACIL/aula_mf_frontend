@@ -3,7 +3,6 @@
 import { useActionState, useEffect } from 'react';
 import { SubmitButton } from '@/features/admin/components/action-form';
 import { saveQuestionAction } from '@/features/diagnostic/admin-actions';
-import { LEVELS_BY_GRADE } from '@/features/diagnostic/admin-rules';
 import { GRADES } from '@/types/diagnostic-admin';
 import { useResultToast } from '@/features/admin/components/action-form';
 import type { AdminActionState } from '@/features/admin/actions';
@@ -31,7 +30,6 @@ export function QuestionForm({ stage, question, onDone }: { stage: DiagnosticSta
 
   const grades = GRADES[stage];
   const selectedGrade = question?.grade ?? grades[0];
-  const levels = LEVELS_BY_GRADE[selectedGrade] ?? DIAGNOSTIC_LEVEL_ORDER;
 
   return (
     <form action={formAction} className={styles.form} aria-label={question ? 'Editar pregunta' : 'Agregar pregunta'}>
@@ -49,8 +47,8 @@ export function QuestionForm({ stage, question, onDone }: { stage: DiagnosticSta
           </select>
         </label>
         <label className="label">Nivel
-          <select className="input" name="level" defaultValue={question?.level ?? levels[0]}>
-            {DIAGNOSTIC_LEVEL_ORDER.map((l) => <option key={l} value={l}>{LEVEL_NAME[l]}{levels.includes(l) ? '' : ' (no corresponde al grado)'}</option>)}
+          <select className="input" name="level" defaultValue={question?.level ?? DIAGNOSTIC_LEVEL_ORDER[0]}>
+            {DIAGNOSTIC_LEVEL_ORDER.map((l) => <option key={l} value={l}>{LEVEL_NAME[l]}</option>)}
           </select>
         </label>
         <label className="label">Respuesta correcta

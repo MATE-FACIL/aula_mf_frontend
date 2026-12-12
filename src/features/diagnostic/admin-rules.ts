@@ -1,5 +1,4 @@
 import type { DiagnosticLevelCode, DiagnosticStage } from '@/types/diagnostic';
-import { PASS_PERCENT } from './rules';
 import {
   DIAGNOSTIC_LEVEL_ORDER,
   GRADES,
@@ -19,19 +18,6 @@ import {
 export const STAGES: DiagnosticStage[] = ['primary', 'secondary'];
 export const isStage = (value: unknown): value is DiagnosticStage => STAGES.includes(value as DiagnosticStage);
 export const isProspectStatus = (value: unknown): value is ProspectStatus => (PROSPECT_STATUSES as readonly string[]).includes(value as string);
-
-/**
- * Niveles que corresponden a cada grado. SUPUESTO del frontend, pendiente de confirmar con el equipo académico:
- * el backend debe aplicar la misma regla al importar.
- */
-export const LEVELS_BY_GRADE: Record<string, DiagnosticLevelCode[]> = {
-  '1°': ['prebasic', 'basic'],
-  '2°': ['prebasic', 'basic'],
-  '3°': ['basic', 'intermediate'],
-  '4°': ['basic', 'intermediate'],
-  '5°': ['intermediate', 'advanced'],
-  '6°': ['intermediate', 'advanced'],
-};
 
 export const MAX_PROMPT = 1000;
 export const MAX_OPTION = 300;
@@ -55,7 +41,6 @@ export function checkImportedQuestion(q: DiagnosticQuestionInput): QuestionProbl
   const problems: QuestionProblem[] = [];
   const grades = GRADES[q.stage] ?? [];
   if (!grades.includes(q.grade)) problems.push({ column: 'grado', message: `El grado ${q.grade || '(vacío)'} no existe en ${q.stage === 'primary' ? 'primaria' : 'secundaria'}.` });
-  else if (!(LEVELS_BY_GRADE[q.grade] ?? []).includes(q.level)) problems.push({ column: 'nivel', message: `El nivel no corresponde al grado ${q.grade}.` });
   if (!(SCHOOL_TYPES as readonly string[]).includes(q.schoolType)) problems.push({ column: 'tipo_colegio', message: 'El tipo de colegio debe ser Estatal o Privado.' });
   if (!DIAGNOSTIC_LEVEL_ORDER.includes(q.level)) problems.push({ column: 'nivel', message: 'El nivel debe ser prebásico, básico, intermedio o avanzado.' });
   if (!q.prompt.trim()) problems.push({ column: 'enunciado', message: 'Falta el enunciado.' });
@@ -78,14 +63,15 @@ export function checkImportedQuestion(q: DiagnosticQuestionInput): QuestionProbl
   return problems;
 }
 
-/** Nivel sugerido, igual que `scoreDiagnostic` (rules.ts): el primer nivel con menos del 60 % de aciertos; si los pasa todos, Avanzado. */
-export function suggestLevel(levels: { level: DiagnosticLevelCode; correct: number; total: number }[]): DiagnosticLevelCode {
-  for (const code of DIAGNOSTIC_LEVEL_ORDER) {
-    const line = levels.find((l) => l.level === code);
-    const percent = line && line.total > 0 ? (line.correct * 100) / line.total : 0;
-    if (percent < PASS_PERCENT) return code;
-  }
-  return DIAGNOSTIC_LEVEL_ORDER[DIAGNOSTIC_LEVEL_ORDER.length - 1];
+/**
+ * Nivel según el puntaje total del examen (0 a 100): 0–25 Prebásico, 26–50 Básico, 51–75 Intermedio, 76–100 Avanzado.
+ * Es la única regla de nivel de las pantallas de prospectos; no usa la sugerencia de rules.ts.
+ */
+export function levelFromScore(score: number): DiagnosticLevelCode {
+  if (score <= 25) return 'prebasic';
+  if (score <= 50) return 'basic';
+  if (score <= 75) return 'intermediate';
+  return 'advanced';
 }
 
 const text = (value: FormDataEntryValue | null) => (typeof value === 'string' ? value.trim() : '');

@@ -1,7 +1,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { ApiError } from '@/lib/http/errors';
-import { checkImportedQuestion, suggestLevel } from '@/features/diagnostic/admin-rules';
+import { checkImportedQuestion, levelFromScore } from '@/features/diagnostic/admin-rules';
 import type { DiagnosticStage } from '@/types/diagnostic';
 import {
   DIAGNOSTIC_LEVEL_ORDER,
@@ -251,11 +251,13 @@ function toDetail(p: StoredProspect): ProspectDetail {
           return { level, label: LEVEL_NAME[level], correct: inLevel.filter((a) => a.isCorrect).length, total: inLevel.length };
         });
         const correct = answers.filter((a) => a.isCorrect).length;
+        const score = Math.round((correct * 100) / answers.length);
+        const code = levelFromScore(score);
         return {
           attemptId: p.item.id,
           answers,
-          score: Math.round((correct * 100) / answers.length),
-          level: { code: suggestLevel(levels), label: LEVEL_NAME[suggestLevel(levels)] },
+          score,
+          level: { code, label: LEVEL_NAME[code] },
           levels,
         };
       })()
