@@ -1,14 +1,12 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { ActionForm } from '@/features/admin/components/action-form';
-import { deleteQuestionAction } from '@/features/diagnostic/admin-actions';
 import { LEVEL_NAME, MATERIAL_NAME, SCHOOL_TYPE_NAME, type DiagnosticQuestionAdmin } from '@/types/diagnostic-admin';
 import type { DiagnosticStage } from '@/types/diagnostic';
 import { QuestionForm } from './question-form';
 import styles from './diagnostic-admin.module.css';
 
-// Lista de preguntas publicadas de una etapa, con edición y reemplazo en pantalla (sin volver a subir el Excel).
+// Lista de preguntas publicadas de una etapa, con edición y alta en pantalla. La API no tiene borrado: reemplazar = editar.
 
 const short = (text: string) => (text.length > 90 ? `${text.slice(0, 90)}…` : text);
 
@@ -56,21 +54,14 @@ function QuestionRow({ stage, question, editing, onToggle, onDone }: { stage: Di
   return (
     <>
       <tr>
-        <td data-label="Grado">{question.grade}<span className={styles.hint}><br />{SCHOOL_TYPE_NAME[question.schoolType]} · {LEVEL_NAME[question.level]}</span></td>
+        <td data-label="Grado">{question.grade}.º</td>
         <td data-label="Colegio">{SCHOOL_TYPE_NAME[question.schoolType]}</td>
         <td data-label="Nivel">{LEVEL_NAME[question.level]}</td>
         <td data-label="Enunciado">{short(question.prompt)}</td>
-        <td data-label="Correcta">Alternativa {'ABCD'[question.correctOption - 1]}</td>
+        <td data-label="Correcta">Alternativa {'ABCD'[question.correctOption]}</td>
         <td data-label="Material">{question.material ? MATERIAL_NAME[question.material.kind] : '—'}</td>
         <td data-label="">
-          <div className={styles.rowActions}>
-            <button className="btn btn--sm" type="button" aria-expanded={editing} onClick={onToggle}>{editing ? 'Cerrar' : 'Editar'}</button>
-            <ActionForm action={deleteQuestionAction} confirmMessage="¿Eliminar esta pregunta? Los alumnos que ya la respondieron conservan su historial.">
-              <input type="hidden" name="stage" value={stage} />
-              <input type="hidden" name="id" value={question.id} />
-              <button className="btn btn--sm" type="submit">Eliminar</button>
-            </ActionForm>
-          </div>
+          <button className="btn btn--sm" type="button" aria-expanded={editing} onClick={onToggle}>{editing ? 'Cerrar' : 'Editar'}</button>
         </td>
       </tr>
       {editing && (

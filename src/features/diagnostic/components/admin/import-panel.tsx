@@ -7,7 +7,7 @@ import { publishImportAction } from '@/features/diagnostic/admin-actions';
 import { LEVEL_NAME, MATERIAL_NAME, SCHOOL_TYPE_NAME, STAGE_NAME, type ImportPreview } from '@/types/diagnostic-admin';
 import styles from './diagnostic-admin.module.css';
 
-// Carga del Excel (SCRUM-85): sube el archivo, ve la VISTA PREVIA con los errores marcados y solo después puede
+// Carga del Excel (SCRUM-85): sube el archivo, ve la VISTA PREVIA con los errores de cada fila y solo después puede
 // publicar. Si hay errores no se puede publicar: se corrige el Excel y se sube otra vez.
 
 const UPLOAD_URL = '/admin/diagnosticos/preguntas/importar/archivo';
@@ -50,7 +50,7 @@ export function ImportPanel() {
     <div className="section">
       <section className="card section" aria-labelledby="paso-1">
         <h2 id="paso-1" className="h3">1. Descarga la plantilla</h2>
-        <p className="small muted">La plantilla está vacía y tiene las columnas que se cargan: etapa, grado, tipo_colegio, nivel, enunciado, alternativa_A a alternativa_D, respuesta_correcta (1 a 4), material_tipo y material.</p>
+        <p className="small muted">La plantilla está vacía y tiene las columnas que se cargan: etapa, grado, tipo_colegio, nivel, enunciado, alternativa_A a alternativa_D, respuesta_correcta (A, B, C o D), material_tipo y material.</p>
         <div><a className="btn" href={TEMPLATE_URL} download>Descargar plantilla Excel</a></div>
       </section>
 
@@ -75,60 +75,71 @@ export function ImportPanel() {
 }
 
 function Preview({ preview }: { preview: ImportPreview }) {
-  const blocked = preview.invalidRows > 0 || preview.validRows === 0;
+  const hasErrors = preview.errors.length > 0;
+  const canPublish = !hasErrors && preview.importId !== null && preview.questions.length > 0;
   return (
     <section className="card section" aria-labelledby="vista-previa">
       <h2 id="vista-previa" className="h3">3. Vista previa de «{preview.fileName}»</h2>
       <div className={styles.summary}>
-        <span>{preview.totalRows} filas</span>
-        <span className={styles.summaryOk}>{preview.validRows} listas</span>
-        <span className={preview.invalidRows ? styles.summaryBad : undefined}>{preview.invalidRows} con errores</span>
+        <span>{preview.totalRows} filas leídas</span>
+        <span className={styles.summaryOk}>{preview.questions.length} listas</span>
+        <span className={hasErrors ? styles.summaryBad : undefined}>{preview.errors.length} con errores</span>
       </div>
 
-      {blocked ? (
-        <p className={styles.error} role="status">Hay errores: no se puede publicar. Corrige las filas marcadas en el Excel y súbelo otra vez.</p>
+      {hasErrors ? (
+        <>
+          <p className={styles.error} role="status">Hay errores: no se puede publicar. Corrige las filas marcadas en el Excel y súbelo otra vez.</p>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead><tr><th>Fila</th><th>Error</th></tr></thead>
+              <tbody>
+                {preview.errors.map((e, i) => (
+                  <tr key={`${e.row}-${i}`} className={styles.bad}>
+                    <td data-label="Fila" className={styles.num}>{e.row}</td>
+                    <td data-label="Error">{e.message}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       ) : (
         <p className="small">Revisa las preguntas antes de publicar. Nada se publica hasta que confirmes.</p>
       )}
 
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr><th>Fila</th><th>Etapa · grado</th><th>Colegio</th><th>Nivel</th><th>Enunciado</th><th>Correcta</th><th>Material</th><th>Errores</th></tr>
-          </thead>
-          <tbody>
-            {preview.rows.map((r) => {
-              const q = r.question;
-              return (
-                <tr key={r.row} className={r.errors.length ? styles.bad : undefined}>
-                  <td data-label="Fila" className={styles.num}>{r.row}</td>
-                  <td data-label="Etapa · grado">{q ? `${STAGE_NAME[q.stage]} · ${q.grade || '—'}` : '—'}</td>
-                  <td data-label="Colegio">{q ? SCHOOL_TYPE_NAME[q.schoolType] ?? '—' : '—'}</td>
-                  <td data-label="Nivel">{q ? LEVEL_NAME[q.level] ?? '—' : '—'}</td>
-                  <td data-label="Enunciado">{q?.prompt || <em>(vacío)</em>}</td>
-                  <td data-label="Correcta">{q && q.correctOption >= 1 && q.correctOption <= 4 ? `Alternativa ${'ABCD'[q.correctOption - 1]}` : `Valor: ${q?.correctOption ?? '—'}`}</td>
-                  <td data-label="Material">{q?.material ? MATERIAL_NAME[q.material.kind] : '—'}</td>
-                  <td data-label="Errores">
-                    {r.errors.length === 0 ? <span className={styles.summaryOk}>Sin errores</span> : (
-                      <ul className={styles.errorList}>{r.errors.map((e, i) => <li key={i}>{e.column}: {e.message}</li>)}</ul>
-                    )}
-                  </td>
+      {preview.questions.length > 0 && (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr><th>Etapa · grado</th><th>Colegio</th><th>Nivel</th><th>Enunciado</th><th>Correcta</th><th>Material</th></tr>
+            </thead>
+            <tbody>
+              {preview.questions.map((q, i) => (
+                <tr key={i}>
+                  <td data-label="Etapa · grado">{STAGE_NAME[q.stage]} · {q.grade}.º</td>
+                  <td data-label="Colegio">{SCHOOL_TYPE_NAME[q.schoolType]}</td>
+                  <td data-label="Nivel">{LEVEL_NAME[q.level]}</td>
+                  <td data-label="Enunciado">{q.prompt}</td>
+                  <td data-label="Correcta">Alternativa {'ABCD'[q.correctOption]}</td>
+                  <td data-label="Material">{q.material ? MATERIAL_NAME[q.material.kind] : '—'}</td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {blocked ? (
-        <button className="btn btn--primary" type="button" disabled>Publicar (bloqueado por errores)</button>
-      ) : (
-        <ActionForm action={publishImportAction} confirmMessage={`Se publicarán ${preview.validRows} preguntas y los alumnos podrán rendirlas. ¿Confirmas?`}>
-          <input type="hidden" name="importId" value={preview.importId} />
-          <SubmitButton className="btn--primary" pendingLabel="Publicando…">{`Publicar ${preview.validRows} preguntas`}</SubmitButton>
-        </ActionForm>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-      {blocked && <span className="small muted">El botón se habilita cuando no quede ninguna fila con error.</span>}
+
+      {canPublish ? (
+        <ActionForm action={publishImportAction} confirmMessage={`Se publicarán ${preview.questions.length} preguntas y los alumnos podrán rendirlas. ¿Confirmas?`}>
+          <input type="hidden" name="importId" value={preview.importId ?? ''} />
+          <SubmitButton className="btn--primary" pendingLabel="Publicando…">{`Publicar ${preview.questions.length} preguntas`}</SubmitButton>
+        </ActionForm>
+      ) : (
+        <>
+          <button className="btn btn--primary" type="button" disabled>Publicar (bloqueado por errores)</button>
+          <span className="small muted">El botón se habilita cuando no quede ninguna fila con error.</span>
+        </>
+      )}
     </section>
   );
 }

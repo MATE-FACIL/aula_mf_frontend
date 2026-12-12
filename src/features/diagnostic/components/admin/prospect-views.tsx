@@ -69,15 +69,15 @@ export function ProspectTable({ items }: { items: ProspectListItem[] }) {
           {items.map((p) => (
             <tr key={p.id}>
               <td data-label="Alumno"><b>{p.studentName}</b></td>
-              <td data-label="Edad" className={admin.num}>{p.age}</td>
+              <td data-label="Edad" className={admin.num}>{p.age ?? '—'}</td>
               <td data-label="Etapa">{STAGE_NAME[p.stage]}</td>
-              <td data-label="Grado">{p.grade}</td>
+              <td data-label="Grado">{p.grade}.º</td>
               <td data-label="Colegio">{SCHOOL_TYPE_NAME[p.schoolType]}<span className={admin.sub}>{p.schoolName}</span></td>
               <td data-label="Padre">{p.parentName}</td>
-              <td data-label="DNI" className={admin.mono}>{p.dni}</td>
+              <td data-label="DNI" className={admin.mono}>{p.dni ?? '—'}</td>
               <td data-label="Correo">{p.email}</td>
               <td data-label="Registro">{when(p.registeredAt)}</td>
-              <td data-label="Estado"><span className={admin.badge}>{PROSPECT_STATUS_NAME[p.status]}</span></td>
+              <td data-label="Estado"><span className={admin.badge}>{PROSPECT_STATUS_NAME[p.status] ?? p.status}</span></td>
               <td data-label=""><Link className="btn btn--sm" href={`/admin/prospectos/${p.id}`}>Ver ficha</Link></td>
             </tr>
           ))}
@@ -96,20 +96,20 @@ export function ProspectDetailView({ prospect }: { prospect: ProspectDetail }) {
           <h1>{prospect.studentName}</h1>
           <p>Prospecto · registrado el {when(prospect.registeredAt)}</p>
         </div>
-        <span className={cn(admin.badge, styles.status)}>{PROSPECT_STATUS_NAME[prospect.status]}</span>
+        <span className={cn(admin.badge, styles.status)}>{PROSPECT_STATUS_NAME[prospect.status] ?? prospect.status}</span>
       </header>
 
       <div className="grid-2">
         <section className="card section" aria-labelledby="datos">
           <SectionTitle as="h2" title={<span id="datos">Datos</span>} />
           <dl className={styles.facts}>
-            <dt>Edad</dt><dd>{prospect.age} años</dd>
+            <dt>Edad</dt><dd>{prospect.age !== null ? `${prospect.age} años` : 'No registrada'}</dd>
             <dt>Etapa</dt><dd>{STAGE_NAME[prospect.stage]}</dd>
-            <dt>Grado</dt><dd>{prospect.grade}</dd>
+            <dt>Grado</dt><dd>{prospect.grade}.º</dd>
             <dt>Tipo de colegio</dt><dd>{SCHOOL_TYPE_NAME[prospect.schoolType]}</dd>
             <dt>Colegio</dt><dd>{prospect.schoolName}</dd>
             <dt>Padre o tutor</dt><dd>{prospect.parentName}</dd>
-            <dt>DNI</dt><dd className={admin.mono}>{prospect.dni}</dd>
+            <dt>DNI</dt><dd className={admin.mono}>{prospect.dni ?? 'No registrado'}</dd>
             <dt>Correo</dt><dd>{prospect.email}</dd>
           </dl>
         </section>
@@ -130,7 +130,7 @@ export function ProspectDetailView({ prospect }: { prospect: ProspectDetail }) {
           <>
             <div className={styles.kpis}>
               <Kpi label="Puntaje" value={exam.score} hint="de 0 a 100" />
-              <Kpi label="Nivel sugerido" value={exam.level.label} />
+              <Kpi label="Nivel" value={exam.level.label} hint="según el puntaje total" />
               <Kpi label="Aciertos" value={`${exam.answers.filter((a) => a.isCorrect).length} de ${exam.answers.length}`} />
             </div>
 
@@ -158,13 +158,13 @@ export function ProspectDetailView({ prospect }: { prospect: ProspectDetail }) {
 
             <div className={admin.tableWrap}>
               <table className={admin.table}>
-                <thead><tr><th>#</th><th>Pregunta</th><th>Tema · nivel</th><th>Respondió</th><th>Correcta</th><th>Resultado</th></tr></thead>
+                <thead><tr><th>#</th><th>Pregunta</th><th>Nivel</th><th>Respondió</th><th>Correcta</th><th>Resultado</th></tr></thead>
                 <tbody>
                   {exam.answers.map((a) => (
                     <tr key={a.number}>
                       <td data-label="#">{a.number}</td>
                       <td data-label="Pregunta">{a.prompt}</td>
-                      <td data-label="Tema · nivel">{a.topic} · {a.levelLabel}</td>
+                      <td data-label="Nivel">{a.levelLabel}</td>
                       <td data-label="Respondió">{a.answer ?? 'No lo sé'}</td>
                       <td data-label="Correcta">{a.correctAnswer}</td>
                       <td data-label="Resultado">{a.isCorrect ? 'Acierto' : 'Error'}</td>

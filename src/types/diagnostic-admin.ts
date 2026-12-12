@@ -1,8 +1,8 @@
 // Administración del diagnóstico de entrada (SCRUM-85 carga de exámenes, SCRUM-86 prospectos, SCRUM-87 reporte PDF).
-// Formas en camelCase, como la API .NET. Lo que aquí se muestra al administrador NUNCA llega al alumno: el alumno del
-// diagnóstico no tiene cuenta y los prospectos se consultan solo desde el panel de administración.
+// Formas tomadas de la API .NET real (camelCase). Lo que aquí se muestra es solo para el administrador: el alumno del
+// diagnóstico no tiene cuenta y los prospectos se consultan desde el panel de administración.
 
-import type { DiagnosticLevelCode, DiagnosticStage, LevelRef } from './diagnostic';
+import type { DiagnosticLevelCode, DiagnosticStage } from './diagnostic';
 
 export const DIAGNOSTIC_LEVEL_ORDER: DiagnosticLevelCode[] = ['prebasic', 'basic', 'intermediate', 'advanced'];
 
@@ -15,15 +15,16 @@ export const LEVEL_NAME: Record<DiagnosticLevelCode, string> = {
 
 export const STAGE_NAME: Record<DiagnosticStage, string> = { primary: 'Primaria', secondary: 'Secundaria' };
 
-/** Grados válidos por etapa. */
-export const GRADES: Record<DiagnosticStage, string[]> = {
-  primary: ['1°', '2°', '3°', '4°', '5°', '6°'],
-  secondary: ['1°', '2°', '3°', '4°', '5°'],
+/** Grados válidos por etapa (número de grado, como en la API). */
+export const GRADES: Record<DiagnosticStage, number[]> = {
+  primary: [1, 2, 3, 4, 5, 6],
+  secondary: [1, 2, 3, 4, 5],
 };
 
-export const SCHOOL_TYPES = ['estatal', 'privado'] as const;
+/** Tipo de colegio con el código de la API. */
+export const SCHOOL_TYPES = ['national', 'private'] as const;
 export type SchoolType = (typeof SCHOOL_TYPES)[number];
-export const SCHOOL_TYPE_NAME: Record<SchoolType, string> = { estatal: 'Estatal', privado: 'Privado' };
+export const SCHOOL_TYPE_NAME: Record<SchoolType, string> = { national: 'Estatal', private: 'Privado' };
 
 export const MATERIAL_KINDS = ['text', 'chart', 'image', 'video'] as const;
 export type MaterialKind = (typeof MATERIAL_KINDS)[number];
@@ -34,7 +35,7 @@ export const MATERIAL_NAME: Record<MaterialKind, string> = {
   video: 'Video (enlace)',
 };
 
-/** Material opcional: texto escrito o un enlace https (gráfica, imagen o video). */
+/** Material opcional: texto escrito, o un enlace https (gráfica, imagen o video). */
 export interface QuestionMaterial {
   kind: MaterialKind;
   value: string;
@@ -43,18 +44,18 @@ export interface QuestionMaterial {
 export interface DiagnosticQuestionAdmin {
   id: string;
   stage: DiagnosticStage;
-  grade: string;
+  grade: number;
   schoolType: SchoolType;
   level: DiagnosticLevelCode;
   prompt: string;
   /** Exactamente 4 alternativas. */
   options: [string, string, string, string];
-  /** Respuesta correcta: 1 a 4 (posición de la alternativa). */
+  /** Posición de la respuesta correcta: 0 = A, 1 = B, 2 = C, 3 = D. */
   correctOption: number;
   material: QuestionMaterial | null;
 }
 
-/** Lo que el formulario envía (sin id: el servidor lo asigna al publicar o guardar). */
+/** Lo que el formulario envía: sin id en el alta, con id en la edición. */
 export type DiagnosticQuestionInput = Omit<DiagnosticQuestionAdmin, 'id'> & { id?: string };
 
 // ─── SCRUM-85: carga por Excel ─────────────────────────────────────────
@@ -62,23 +63,19 @@ export type DiagnosticQuestionInput = Omit<DiagnosticQuestionAdmin, 'id'> & { id
 export interface ImportRowError {
   /** Número de fila del Excel (la primera fila de datos es la 2). */
   row: number;
-  column: string;
   message: string;
 }
 
-export interface ImportPreviewRow {
-  row: number;
-  question: DiagnosticQuestionInput | null;
-  errors: ImportRowError[];
-}
-
 export interface ImportPreview {
-  importId: string;
+  /** null mientras haya errores: sin importación no hay nada que publicar. */
+  importId: string | null;
   fileName: string;
+  /** Filas leídas del Excel (sin encabezado). */
   totalRows: number;
-  validRows: number;
-  invalidRows: number;
-  rows: ImportPreviewRow[];
+  /** Errores por fila: cada uno dice qué corregir. */
+  errors: ImportRowError[];
+  /** Preguntas listas para publicar (filas sin error). */
+  questions: DiagnosticQuestionInput[];
 }
 
 // ─── SCRUM-86 / SCRUM-87: prospectos y reporte ─────────────────────────
@@ -114,23 +111,25 @@ export interface ProspectFilters {
 export interface ProspectListItem {
   id: string;
   studentName: string;
-  age: number;
+  /** La API actual no envía la edad ni el DNI: quedan en null. */
+  age: number | null;
   stage: DiagnosticStage;
-  grade: string;
+  grade: number;
   schoolType: SchoolType;
   schoolName: string;
   parentName: string;
-  dni: string;
+  dni: string | null;
   email: string;
   registeredAt: string;
   status: ProspectStatus;
+  score: number | null;
 }
 
 export interface ProspectAnswer {
   number: number;
   prompt: string;
-  topic: string;
   levelLabel: string;
+  /** Texto de la alternativa elegida; null si no respondió. */
   answer: string | null;
   correctAnswer: string;
   isCorrect: boolean;
@@ -146,9 +145,10 @@ export interface ProspectLevelScore {
 export interface ProspectExam {
   attemptId: string;
   answers: ProspectAnswer[];
-  /** Puntaje 0 a 100. */
+  /** Puntaje total 0 a 100. */
   score: number;
-  level: LevelRef;
+  /** Nivel según el puntaje total (0–25, 26–50, 51–75, 76–100). */
+  level: { code: DiagnosticLevelCode; label: string };
   levels: ProspectLevelScore[];
 }
 
@@ -156,7 +156,7 @@ export interface ProspectReport {
   /** true si el PDF ya fue generado. */
   generated: boolean;
   generatedAt: string | null;
-  /** Enlace para abrir el PDF en el panel (lo entrega el backend). */
+  /** Enlace local para abrir el PDF (pasa por el servidor del panel, con la sesión del administrador). */
   pdfUrl: string | null;
   /** Correo enviado al padre, si ya se envió. */
   sentTo: string | null;

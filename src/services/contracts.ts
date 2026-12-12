@@ -363,11 +363,11 @@ export interface DiagnosticService {
 export interface DiagnosticAdminService {
   /** Preguntas publicadas de una etapa (con la respuesta correcta: es lectura del equipo). */
   listQuestions(ctx: RequestContext, stage: DiagnosticStage): Promise<DiagnosticQuestionAdmin[]>;
-  /** Reemplaza TODAS las preguntas de la etapa (PUT de la API). Así se edita o reemplaza una pregunta sin subir el Excel. */
-  saveQuestions(ctx: RequestContext, stage: DiagnosticStage, questions: DiagnosticQuestionInput[]): Promise<DiagnosticQuestionAdmin[]>;
-  /** Sube el Excel lleno y devuelve la vista previa con los errores de cada fila. */
+  /** Alta (sin id) o edición (con id) de UNA pregunta. La API no tiene borrado: reemplazar = editar. */
+  saveQuestion(ctx: RequestContext, question: DiagnosticQuestionInput): Promise<DiagnosticQuestionAdmin>;
+  /** Sube el Excel lleno y devuelve la vista previa: errores por fila y preguntas listas. Todavía no publica nada. */
   uploadImport(ctx: RequestContext, file: File): Promise<ImportPreview>;
-  /** Publica las filas válidas de la vista previa. 409 si quedan errores. */
+  /** Publica la importación (solo si la vista previa no tiene errores). */
   publishImport(ctx: RequestContext, importId: string): Promise<{ published: number }>;
 
   listProspects(ctx: RequestContext, filters: ProspectFilters): Promise<ProspectListItem[]>;

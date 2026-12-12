@@ -1,13 +1,12 @@
 'use client';
 
 import { useActionState, useEffect } from 'react';
-import { SubmitButton } from '@/features/admin/components/action-form';
-import { saveQuestionAction } from '@/features/diagnostic/admin-actions';
-import { GRADES } from '@/types/diagnostic-admin';
-import { useResultToast } from '@/features/admin/components/action-form';
+import { SubmitButton, useResultToast } from '@/features/admin/components/action-form';
 import type { AdminActionState } from '@/features/admin/actions';
+import { saveQuestionAction } from '@/features/diagnostic/admin-actions';
 import {
   DIAGNOSTIC_LEVEL_ORDER,
+  GRADES,
   LEVEL_NAME,
   MATERIAL_KINDS,
   MATERIAL_NAME,
@@ -18,8 +17,7 @@ import {
 import type { DiagnosticStage } from '@/types/diagnostic';
 import styles from './diagnostic-admin.module.css';
 
-// Formulario de una pregunta: alta y edición. Guarda la lista completa de la etapa en el servidor.
-// Sin vista previa del Excel aquí: después de publicar, cada pregunta se edita o se reemplaza en pantalla.
+// Formulario de una pregunta: alta y edición. Guarda UNA pregunta en la API (alta o edición, sin borrado).
 
 export function QuestionForm({ stage, question, onDone }: { stage: DiagnosticStage; question?: DiagnosticQuestionAdmin; onDone?: () => void }) {
   const [state, formAction] = useActionState<AdminActionState, FormData>(saveQuestionAction, {});
@@ -29,7 +27,6 @@ export function QuestionForm({ stage, question, onDone }: { stage: DiagnosticSta
   }, [state, onDone]);
 
   const grades = GRADES[stage];
-  const selectedGrade = question?.grade ?? grades[0];
 
   return (
     <form action={formAction} className={styles.form} aria-label={question ? 'Editar pregunta' : 'Agregar pregunta'}>
@@ -37,8 +34,8 @@ export function QuestionForm({ stage, question, onDone }: { stage: DiagnosticSta
       {question && <input type="hidden" name="id" value={question.id} />}
       <div className={styles.fields}>
         <label className="label">Grado
-          <select className="input" name="grade" defaultValue={selectedGrade}>
-            {grades.map((g) => <option key={g} value={g}>{g}</option>)}
+          <select className="input" name="grade" defaultValue={question?.grade ?? grades[0]}>
+            {grades.map((g) => <option key={g} value={g}>{g}.º</option>)}
           </select>
         </label>
         <label className="label">Tipo de colegio
@@ -52,8 +49,8 @@ export function QuestionForm({ stage, question, onDone }: { stage: DiagnosticSta
           </select>
         </label>
         <label className="label">Respuesta correcta
-          <select className="input" name="correctOption" defaultValue={String(question?.correctOption ?? 1)}>
-            {[1, 2, 3, 4].map((n) => <option key={n} value={n}>Alternativa {'ABCD'[n - 1]}</option>)}
+          <select className="input" name="correctOption" defaultValue={String(question?.correctOption ?? 0)}>
+            {[0, 1, 2, 3].map((n) => <option key={n} value={n}>Alternativa {'ABCD'[n]}</option>)}
           </select>
         </label>
         <label className={`label ${styles.full}`}>Enunciado
@@ -91,4 +88,3 @@ export function QuestionForm({ stage, question, onDone }: { stage: DiagnosticSta
     </form>
   );
 }
-

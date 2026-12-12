@@ -27,31 +27,15 @@ async function adminMutation(mutation: (ctx: Session) => Promise<AdminActionStat
 
 // ─── SCRUM-85: preguntas ───────────────────────────────────────────────
 
-/** Alta o edición de una pregunta: se reenvía la lista completa de la etapa con el cambio. */
+/** Alta (sin id) o edición (con id) de una pregunta. La API no tiene borrado: reemplazar = editar. */
 export async function saveQuestionAction(_prev: AdminActionState, form: FormData): Promise<AdminActionState> {
   return adminMutation(async (ctx) => {
     const parsed = parseQuestionForm(form);
     if (!parsed.ok) return { error: parsed.error };
-    const question = parsed.value;
-    const list = await services.diagnosticAdmin.listQuestions(ctx, question.stage);
-    const editing = question.id !== undefined;
-    if (editing && !list.some((q) => q.id === question.id)) return { error: 'La pregunta ya no existe. Recarga la página.' };
-    const next = editing ? list.map((q) => (q.id === question.id ? question : q)) : [...list, question];
-    await services.diagnosticAdmin.saveQuestions(ctx, question.stage, next);
+    const editing = parsed.value.id !== undefined;
+    await services.diagnosticAdmin.saveQuestion(ctx, parsed.value);
     refresh();
     return { message: editing ? 'Pregunta actualizada.' : 'Pregunta agregada.' };
-  });
-}
-
-export async function deleteQuestionAction(_prev: AdminActionState, form: FormData): Promise<AdminActionState> {
-  return adminMutation(async (ctx) => {
-    const stage = form.get('stage');
-    const id = form.get('id');
-    if (!isUuid(id) || (stage !== 'primary' && stage !== 'secondary')) return BAD_REQUEST;
-    const list = await services.diagnosticAdmin.listQuestions(ctx, stage);
-    await services.diagnosticAdmin.saveQuestions(ctx, stage, list.filter((q) => q.id !== id));
-    refresh();
-    return { message: 'Pregunta eliminada.' };
   });
 }
 
