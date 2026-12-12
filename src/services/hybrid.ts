@@ -49,6 +49,8 @@ export const hybridServices: Services = {
   practice: httpPractice,
   teacher: httpTeacher,
   diagnostic: httpDiagnostic,
+  // Con el backend real de diagnóstico, la administración (carga, prospectos, PDF) aún va en datos de ejemplo.
+  diagnosticAdmin: withDemoUser(mockServices.diagnosticAdmin),
   studentContent: httpStudentContent,
   assignments: httpAssignments,
   students: {

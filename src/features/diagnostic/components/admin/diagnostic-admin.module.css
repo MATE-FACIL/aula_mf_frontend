@@ -1,0 +1,38 @@
+/* Panel de administración del diagnóstico (SCRUM-85/86/87). Mismos tokens del tema que el resto del panel. */
+
+.form { display: grid; gap: .9rem; min-width: 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .8rem 1rem; }
+.full { grid-column: 1 / -1; }
+.options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem .9rem; }
+.error { color: var(--error); font-weight: 800; }
+.hint { color: var(--tx2); font-size: .85rem; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.rowActions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+
+.tableWrap { overflow-x: auto; border: var(--borde); border-radius: var(--radio); background: var(--sup); }
+.table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.table th { text-align: left; font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; color: var(--tx2); padding: .7rem .9rem; border-bottom: var(--borde-fino); white-space: nowrap; }
+.table td { padding: .7rem .9rem; border-top: 1px solid var(--sup2); vertical-align: top; }
+.table tbody tr:hover { background: var(--sup2); }
+.bad td { background: color-mix(in srgb, var(--error) 8%, transparent); }
+.errorList { margin: .3rem 0 0; padding-left: 1.1rem; color: var(--error); font-size: .85rem; font-weight: 700; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.summary { display: flex; flex-wrap: wrap; gap: .6rem 1.2rem; font-weight: 800; }
+.summaryBad { color: var(--error); }
+.summaryOk { color: var(--ok); }
+
+.levelRow { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr auto; gap: .8rem; align-items: center; font-weight: 700; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .8rem; }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1rem; margin: 0; }
+.facts dt { color: var(--tx2); font-weight: 700; }
+.facts dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; min-width: 0; }
+.list { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; font-weight: 600; }
+.pdf { display: grid; gap: .8rem; }
+.status { display: inline-block; border-radius: 99px; padding: .15rem .6rem; font-size: .76rem; font-weight: 800; border: 2px solid var(--acento); white-space: nowrap; }
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; font-size: .9rem; }
+.history li { border-left: 3px solid var(--acento); padding-left: .6rem; }
+.filters { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+.filters label { display: grid; gap: .3rem; font-weight: 800; font-size: .85rem; flex: 1 1 10rem; }
+.nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+.dropzone { display: grid; gap: .6rem; padding: 1rem; border: 2px dashed var(--tx2); border-radius: var(--radio); }

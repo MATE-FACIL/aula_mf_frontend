@@ -10,6 +10,7 @@ import { mockAcceptConsent, mockGetConsent, type MockChild } from './consent';
 import * as data from './data';
 import { checkFractionAnswer, gradeQuiz } from './grading';
 import { mockDiagnostic } from './diagnostic';
+import { mockDiagnosticAdmin } from './diagnostic-admin';
 import { mockPractice } from './practice';
 import { mockStudentContent } from './student-content';
 import { tutorReply } from './tutor-engine';
@@ -399,6 +400,7 @@ export const mockServices: Services = {
   practice: mockPractice,
   teacher: mockTeacher,
   diagnostic: mockDiagnostic,
+  diagnosticAdmin: mockDiagnosticAdmin,
   studentContent: mockStudentContent,
   assignments: mockAssignments,
 };
