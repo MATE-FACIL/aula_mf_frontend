@@ -1,0 +1,96 @@
+/* Diagnóstico público (registro, examen y portal del padre). Usa las variables del tema; funciona en claro y oscuro. */
+
+.shell { min-height: 100vh; min-height: 100dvh; background: var(--fondo); }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: max(.9rem, var(--sar)) max(1rem, var(--sal)) .6rem; }
+.main { width: min(100%, 52rem); margin: 0 auto; padding: .5rem max(1rem, var(--sal)) max(2rem, var(--sab)); display: grid; gap: 1.1rem; }
+
+.register { display: grid; gap: 1.1rem; }
+.cover { margin: 0; border-radius: 1.4rem; overflow: hidden; border: var(--borde); box-shadow: 6px 6px 0 var(--linea); }
+.coverImg { width: 100%; height: auto; display: block; }
+.hero h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); }
+.hero p { color: var(--tx2); margin-top: .3rem; }
+
+.card { background: var(--sup); border: var(--borde); box-shadow: 6px 6px 0 var(--linea); border-radius: 1.3rem; padding: clamp(1rem, 3vw, 1.6rem); display: grid; gap: .9rem; }
+.card h2 { font-size: 1.35rem; }
+.muted { color: var(--tx2); font-size: .92rem; }
+.code { font-family: var(--display); font-size: clamp(2rem, 8vw, 3rem); font-weight: 800; letter-spacing: .12em; text-align: center; background: var(--amarillo); color: var(--navy); border-radius: 1rem; padding: .7rem 1rem; border: var(--borde-fino); }
+.notice { background: var(--aviso-fondo); color: var(--aviso); border-radius: .9rem; padding: .7rem .9rem; font-weight: 700; }
+.error { color: var(--error); font-weight: 800; background: var(--error-fondo); border-radius: .7rem; padding: .5rem .7rem; }
+.fieldError { color: var(--error); font-size: .85rem; font-weight: 700; min-height: 0; }
+
+.form { display: grid; gap: .9rem; }
+.fieldset { border: var(--borde-fino); border-radius: 1rem; padding: .9rem; display: grid; gap: .85rem; background: var(--sup); }
+.fieldset legend { font-weight: 800; padding: 0 .3rem; }
+.twoCols { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.choice { display: grid; gap: .4rem; }
+.choiceLabel { font-weight: 800; font-size: .92rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip { display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .9rem; border: var(--borde-fino); border-radius: 999px; background: var(--sup2); cursor: pointer; font-weight: 700; }
+.chip:has(input:checked) { background: var(--amarillo); color: var(--navy); }
+.chip input { accent-color: var(--navy); }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.actions form { display: contents; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .7rem; }
+.facts div { background: var(--sup2); border-radius: .8rem; padding: .6rem .8rem; }
+.facts dt { font-size: .8rem; color: var(--tx2); font-weight: 700; }
+.facts dd { font-weight: 800; }
+.instructions { padding-left: 1.2rem; display: grid; gap: .3rem; }
+
+/* Examen */
+.exam { display: grid; gap: .9rem; }
+.examBar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: .6rem; background: var(--sup); border: var(--borde-fino); border-radius: 1rem; padding: .55rem .75rem; box-shadow: var(--sombra-sm); flex-wrap: wrap; }
+.examWho { display: grid; min-width: 0; }
+.examWho strong, .examWho span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.examWho span { font-size: .85rem; color: var(--tx2); }
+.timer { font-family: var(--display); font-weight: 800; font-size: 1.5rem; font-variant-numeric: tabular-nums; background: var(--sup2); border-radius: .7rem; padding: .15rem .6rem; }
+.timerWarn { color: var(--error); background: var(--error-fondo); }
+.navigator { display: grid; gap: .6rem; }
+.levelGroup { display: grid; gap: .35rem; }
+.levelName { font-weight: 800; font-size: .85rem; color: var(--tx2); }
+.numbers { display: flex; flex-wrap: wrap; gap: .35rem; }
+.num { min-width: 2.4rem; min-height: 2.4rem; border: var(--borde-fino); border-radius: .6rem; background: var(--sup); font-weight: 800; }
+.numDone { background: var(--ok-fondo); color: var(--ok); }
+.num[aria-current='step'] { outline: 3px solid var(--acento); outline-offset: 1px; }
+.questionCard { background: var(--sup); border: var(--borde); border-radius: 1.2rem; padding: clamp(1rem, 3vw, 1.5rem); display: grid; gap: .9rem; }
+.levelTag { font-size: .85rem; font-weight: 800; color: var(--acento-tx); }
+.statement { font-size: clamp(1.15rem, 3.5vw, 1.45rem); line-height: 1.3; }
+.materialText { background: var(--sup2); border-radius: .9rem; padding: .8rem 1rem; font-size: 1.05rem; }
+.chart { margin: 0; background: var(--sup2); border-radius: .9rem; padding: .8rem 1rem; display: grid; gap: .5rem; }
+.chart figcaption { font-weight: 800; }
+.chart ul { list-style: none; display: grid; gap: .4rem; padding: 0; }
+.chart li { display: grid; grid-template-columns: 6.5rem 1fr 2rem; align-items: center; gap: .5rem; }
+.barLabel { font-size: .9rem; }
+.bar { display: block; height: .9rem; background: var(--acento); border-radius: 999px; min-width: .3rem; }
+.barValue { font-weight: 800; text-align: right; }
+.media { margin: 0; }
+.image { width: 100%; max-width: 22rem; height: auto; border-radius: .9rem; border: var(--borde-fino); }
+.video { width: 100%; max-width: 36rem; border-radius: .9rem; background: #000; }
+.options { border: 0; padding: 0; margin: 0; display: grid; gap: .6rem; }
+.option { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: .6rem; padding: .75rem .9rem; min-height: 3.2rem; border: var(--borde-fino); border-radius: .9rem; background: var(--sup); cursor: pointer; font-size: 1.02rem; }
+.option input { width: 1.2rem; height: 1.2rem; accent-color: var(--navy); }
+.optionOn { background: var(--amarillo); color: var(--navy); }
+.letter { width: 1.8rem; height: 1.8rem; display: grid; place-items: center; border-radius: 50%; background: var(--sup2); font-weight: 800; }
+.option:has(input:disabled) { opacity: .6; cursor: default; }
+.pager { display: flex; justify-content: space-between; gap: .6rem; }
+.footerFinish { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .8rem; }
+.overlay { position: fixed; inset: 0; background: rgb(0 0 0 / .45); display: grid; place-items: center; padding: 1rem; z-index: 20; }
+.dialog { width: min(100%, 26rem); background: var(--sup); border: var(--borde); border-radius: 1.2rem; padding: 1.2rem; display: grid; gap: .8rem; box-shadow: 8px 8px 0 var(--linea); }
+
+/* Portal del padre */
+.portal { display: grid; gap: 1rem; }
+.portalHead { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.portalHead h1 { font-size: clamp(1.6rem, 5vw, 2.1rem); }
+.catalog { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .7rem; list-style: none; padding: 0; }
+.catalog li { background: var(--sup2); border-radius: .9rem; padding: .8rem; display: grid; gap: .3rem; }
+.catalog small { color: var(--tx2); }
+.tag { justify-self: start; font-size: .75rem; font-weight: 800; background: var(--sup); border-radius: 999px; padding: .15rem .6rem; }
+
+/* Teléfono: columnas a una sola, botones grandes y pregunta a todo el ancho. */
+@media (max-width: 560px) {
+  .twoCols { grid-template-columns: 1fr; }
+  .chart li { grid-template-columns: 5rem 1fr 1.6rem; }
+  .pager .btn { flex: 1; }
+  .examBar { position: sticky; }
+  .examBar .btn { width: 100%; }
+  .timer { order: -1; }
+}

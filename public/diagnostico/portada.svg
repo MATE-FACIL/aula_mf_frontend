@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" role="img" aria-label="Ilustración de portada">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd23f"/>
+      <stop offset="1" stop-color="#ff8fab"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="400" fill="url(#g)"/>
+  <g fill="#ffffff" fill-opacity=".35">
+    <circle cx="140" cy="90" r="70"/><circle cx="1080" cy="320" r="110"/><circle cx="960" cy="60" r="40"/>
+  </g>
+  <g font-family="sans-serif" font-weight="800" fill="#1f2a44" text-anchor="middle">
+    <text x="600" y="190" font-size="64">Matemáticas que sí entiendes</text>
+    <text x="600" y="250" font-size="34">Prueba de entrada · Mate Fácil Academy</text>
+  </g>
+  <g font-family="sans-serif" font-size="90" font-weight="800" fill="#1f2a44" text-anchor="middle">
+    <text x="200" y="330">2 + 2</text><text x="1000" y="330">π</text>
+  </g>
+</svg>
