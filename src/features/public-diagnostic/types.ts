@@ -78,11 +78,12 @@ export interface ExamAttempt {
 
 export type ExamStatus = 'registrado' | 'iniciado' | 'enviado';
 
-/** Lo que ve el padre en su portal. El resultado solo aparece cuando el administrador lo libera (SCRUM-87). */
-export interface ParentPortalData {
-  guardian: { name: string; email: string };
-  student: { name: string; stage: Stage; grade: number; schoolType: SchoolType; schoolName: string };
-  examStatus: ExamStatus;
-  result: null | { level: string; topics: { name: string; percent: number }[] };
-  catalog: { area: string; name: string; note: string }[];
+/** Lo que ve el padre en su portal (GET /public/diagnostics/guardian/portal). El resultado solo aparece cuando el administrador lo libera. */
+export interface ParentPortal {
+  child: { name: string; stage: Stage; stageLabel: string; grade: number; schoolName: string };
+  status: string;
+  statusLabel: string;
+  exam: { state: 'pending' | 'in_progress' | 'finished'; stateLabel: string; startedAt: string | null; endsAt: string | null; submittedAt: string | null };
+  result: { score: number; level: DiagnosticLevel; levelLabel: string; releasedAt: string; pdfAvailable: boolean } | null;
+  enrolled: boolean;
 }

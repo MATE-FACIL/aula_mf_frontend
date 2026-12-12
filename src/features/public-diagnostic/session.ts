@@ -68,14 +68,15 @@ export async function clearExamSession() {
   for (const name of [TOKEN_COOKIE, ID_COOKIE, FICHA_COOKIE]) store.delete({ name, path: EXAM_PATH });
 }
 
-export async function parentProspectId(): Promise<string | undefined> {
+/** Token del portal del padre (httpOnly, solo /padre, 8 horas). Nunca llega al navegador como texto. */
+export async function parentToken(): Promise<string | undefined> {
   return (await cookies()).get(PARENT_COOKIE)?.value;
 }
 
-export async function setParentProspect(prospectId: string) {
-  (await cookies()).set(PARENT_COOKIE, prospectId, base(PARENT_PATH, 8 * 60 * 60));
+export async function setParentToken(token: string) {
+  (await cookies()).set(PARENT_COOKIE, token, base(PARENT_PATH, 8 * 60 * 60));
 }
 
-export async function clearParentProspect() {
+export async function clearParentToken() {
   (await cookies()).delete({ name: PARENT_COOKIE, path: PARENT_PATH });
 }

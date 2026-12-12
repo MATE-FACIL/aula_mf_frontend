@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/http/errors';
 import type { ExamCredentials, PublicDiagnosticApi } from './api';
 import { ACCESS_CODE_ALPHABET, accessCodeExpiry } from './validation';
 import { AUTO_SUBMIT_ON_TIMEOUT, EXAM_DURATION_MINUTES } from './config';
-import { LEVEL_ORDER, type DiagnosticLevel, type ExamAttempt, type ExamQuestion, type MaterialView, type ParentPortalData, type RegistrationInput } from './types';
+import { LEVEL_ORDER, type DiagnosticLevel, type ExamAttempt, type ExamQuestion, type MaterialView, type ParentPortal, STAGE_LABEL, type RegistrationInput } from './types';
 
 // Modo MOCK del diagnóstico público (API_MODE=mock): estado en memoria del proceso (se reinicia al reiniciar el servidor).
 // Replica el contrato del backend: ids GUID, respuesta { option } con 0 a 3, token por intento y cierre automático al llegar a cero.
@@ -276,30 +276,34 @@ export const mockPublicDiagnostic: PublicDiagnosticApi = {
     attempt.submitted = true; // cierra la sesión de examen: el código ya no vuelve a abrirlo
   },
 
-  async parentSignIn(email) {
+  async parentSignIn(email, accessCode) {
     await delay();
-    const id = store.byEmail.get(email.trim().toLowerCase());
-    return id ?? null;
+    const prospect = findProspect({ accessCode: accessCode.trim().toUpperCase() });
+    if (!prospect || prospect.input.guardian.email.toLowerCase() !== email.trim().toLowerCase()) return null;
+    return prospect.id;
   },
 
-  async parentPortal(prospectId) {
+  async parentPortal(token) {
     await delay();
-    const prospect = store.prospects.get(prospectId);
+    const prospect = store.prospects.get(token);
     if (!prospect) return null;
     const attempt = prospectAttempt(prospect);
     if (attempt) closeIfExpired(attempt);
-    const examStatus = !attempt ? 'registrado' : attempt.submitted ? 'enviado' : 'iniciado';
-    const data: ParentPortalData = {
-      guardian: { name: prospect.input.guardian.name, email: prospect.input.guardian.email },
-      student: prospect.input.student,
-      examStatus,
+    const state = !attempt ? 'pending' : attempt.submitted ? 'finished' : 'in_progress';
+    const stateLabel = state === 'pending' ? 'Pendiente de iniciar' : state === 'finished' ? 'Terminado' : 'En curso';
+    const data: ParentPortal = {
+      child: {
+        name: prospect.input.student.name,
+        stage: prospect.input.student.stage,
+        stageLabel: STAGE_LABEL[prospect.input.student.stage],
+        grade: prospect.input.student.grade,
+        schoolName: prospect.input.student.schoolName,
+      },
+      status: attempt ? (attempt.submitted ? 'with_result' : 'in_test') : 'registered',
+      statusLabel: attempt ? (attempt.submitted ? 'Con resultado' : 'En prueba') : 'Registrado',
+      exam: { state, stateLabel, startedAt: null, endsAt: null, submittedAt: null },
       result: null, // hasta que el administrador lo libere (SCRUM-87)
-      catalog: [
-        { area: 'Matemáticas', name: 'Matemáticas por niveles', note: 'Ejemplo · pendiente de confirmar' },
-        { area: 'Programación', name: 'Programación para niños', note: 'Ejemplo · pendiente de confirmar' },
-        { area: 'Inteligencia Artificial', name: 'IA para estudiar', note: 'Ejemplo · pendiente de confirmar' },
-        { area: 'Habilidades digitales', name: 'Habilidades digitales', note: 'Ejemplo · pendiente de confirmar' },
-      ],
+      enrolled: false,
     };
     return data;
   },

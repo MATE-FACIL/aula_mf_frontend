@@ -2,7 +2,7 @@ import 'server-only';
 import { apiRequest } from '@/lib/http/api-client';
 import { ApiError } from '@/lib/http/errors';
 import type { PublicDiagnosticApi, ExamCredentials } from './api';
-import type { DiagnosticLevel, ExamAttempt, ExamFicha, ExamQuestion, ExamSession, MaterialView, RegistrationResult } from './types';
+import type { DiagnosticLevel, ExamAttempt, ExamFicha, ExamQuestion, ExamSession, MaterialView, RegistrationResult, ParentPortal } from './types';
 
 // Contrato real con la API .NET (feature/diagnostico-backend, controlador PublicProspectDiagnosticsController).
 // Las rutas cuelgan de API_BASE_URL, que debe incluir /api/v1 (como los demás servicios).
@@ -103,11 +103,22 @@ export const httpPublicDiagnostic: PublicDiagnosticApi = {
     await apiRequest(`${attemptPath(creds.attemptId)}/submit`, { method: 'POST', cookie: cookieFor(creds) });
   },
 
-  // Portal del padre: sin endpoints todavía. Hasta decidir el método de ingreso, no hay ingreso por correo real.
-  parentSignIn: async () => {
-    throw new ApiError('unavailable', 'El portal del padre aún no está disponible.', 503);
+  // Portal del padre (SCRUM-48, SCRUM-88): correo + código de acceso; después, el token va en Bearer.
+  parentSignIn: async (email, accessCode) => {
+    try {
+      const body = await apiRequest<{ token: string }>('/public/diagnostics/guardian/session', { method: 'POST', body: { email, accessCode } });
+      return body.token;
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'unauthorized') return null;
+      throw error;
+    }
   },
-  parentPortal: async () => {
-    throw new ApiError('unavailable', 'El portal del padre aún no está disponible.', 503);
+  parentPortal: async (token) => {
+    try {
+      return await apiRequest<ParentPortal>('/public/diagnostics/guardian/portal', { token });
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'unauthorized') return null;
+      throw error;
+    }
   },
 };

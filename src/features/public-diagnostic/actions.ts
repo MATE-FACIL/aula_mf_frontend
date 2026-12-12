@@ -4,12 +4,12 @@ import { redirect } from 'next/navigation';
 import { clientIp, runAction, cleanText, type ActionResult } from '@/server/action-utils';
 import { createRateLimiter } from '@/lib/rate-limit';
 import { ApiError } from '@/lib/http/errors';
-import { publicDiagnostic, publicDiagnosticIsMock } from './service';
+import { publicDiagnostic } from './service';
 import {
-  clearExamSession, clearParentProspect, EXAM_PAGE, PARENT_PATH, readExamSession, setParentProspect, updateExamStudentEmail, writeExamSession,
+  clearExamSession, clearParentToken, EXAM_PAGE, PARENT_PATH, readExamSession, setParentToken, updateExamStudentEmail, writeExamSession,
   type ExamSessionCookie,
 } from './session';
-import { isEmail, parseExamEntry, validateRegistration, type RegistrationErrors } from './validation';
+import { isEmail, normalizeAccessCode, parseExamEntry, validateRegistration, type RegistrationErrors } from './validation';
 import type { RegistrationResult } from './types';
 import type { ExamCredentials } from './api';
 
@@ -129,27 +129,27 @@ export async function submitExamAction(): Promise<ActionResult<null>> {
   redirect(`${EXAM_PAGE}?enviado=1`);
 }
 
-// ── Portal del padre (SCRUM-48, método de ingreso PENDIENTE; solo mock) ──
+// ── Portal del padre (SCRUM-48, SCRUM-88): correo + código de acceso; el token queda en una cookie httpOnly ──
 
 export interface ParentSignInState {
   error?: string;
 }
 
 export async function parentSignInAction(_prev: ParentSignInState, form: FormData): Promise<ParentSignInState> {
-  if (!publicDiagnosticIsMock) return { error: 'El portal del padre aún no está disponible en este entorno.' };
   const limited = await limitBy(entryLimiter, await clientIp());
   if (limited) return { error: limited };
   const email = cleanText(form.get('email'), 254).toLowerCase();
-  if (!isEmail(email)) return { error: 'Escribe un correo válido.' };
-  const response = await runAction(() => publicDiagnostic.parentSignIn(email));
+  const accessCode = normalizeAccessCode(cleanText(form.get('accessCode'), 12));
+  if (!isEmail(email) || accessCode.length === 0) return { error: 'Escribe el correo y el código de acceso.' };
+  const response = await runAction(() => publicDiagnostic.parentSignIn(email, accessCode));
   if (!response.ok) return { error: response.error };
-  // Mensaje genérico a propósito: no revela si el correo está registrado.
-  if (!response.data) return { error: 'Si el correo está registrado, podrás entrar. Revísalo e inténtalo de nuevo.' };
-  await setParentProspect(response.data);
+  // Mensaje genérico a propósito: no revela si el correo o el código existen.
+  if (!response.data) return { error: 'El correo o el código no coinciden, o el código ya venció.' };
+  await setParentToken(response.data);
   redirect(PARENT_PATH);
 }
 
 export async function parentSignOutAction(): Promise<void> {
-  await clearParentProspect();
+  await clearParentToken();
   redirect(`${PARENT_PATH}/ingreso`);
 }
