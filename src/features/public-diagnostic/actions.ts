@@ -5,13 +5,18 @@ import { clientIp, runAction, cleanText, type ActionResult } from '@/server/acti
 import { createRateLimiter } from '@/lib/rate-limit';
 import { ApiError } from '@/lib/http/errors';
 import { publicDiagnostic, publicDiagnosticIsMock } from './service';
-import { clearExamAttempt, clearParentProspect, examAttemptId, EXAM_PAGE, PARENT_PATH, setExamAttempt, setParentProspect } from './session';
+import {
+  clearExamSession, clearParentProspect, EXAM_PAGE, PARENT_PATH, readExamSession, setParentProspect, updateExamStudentEmail, writeExamSession,
+  type ExamSessionCookie,
+} from './session';
 import { isEmail, parseExamEntry, validateRegistration, type RegistrationErrors } from './validation';
 import type { RegistrationResult } from './types';
+import type { ExamCredentials } from './api';
 
-// Acciones del diagnóstico público. Las rutas y el id del examen viajan en cookies httpOnly, no en la URL.
+// Acciones del diagnóstico público. El id y el token del examen viajan en cookies httpOnly, nunca en la URL.
 // Límites por IP para registros e ingresos (antes de llamar a la API).
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const registrationLimiter = createRateLimiter({ limit: 10, windowMs: 10 * 60_000 });
 const entryLimiter = createRateLimiter({ limit: 10, windowMs: 5 * 60_000 });
 const answerLimiter = createRateLimiter({ limit: 240, windowMs: 60_000 });
@@ -56,7 +61,12 @@ async function openExam(raw: string): Promise<EntryState> {
   if (!entry) return { error: 'Escribe el correo del padre o el código de acceso.' };
   const response = await runAction(() => publicDiagnostic.startSession(entry));
   if (!response.ok) return { error: response.error };
-  await setExamAttempt(response.data.attemptId);
+  const { session, token } = response.data;
+  await writeExamSession({
+    attemptId: session.attemptId,
+    token,
+    ficha: { studentName: session.student.name, schoolName: session.school.name, studentEmail: null },
+  });
   redirect(EXAM_PAGE);
 }
 
@@ -72,30 +82,36 @@ export async function startExamWithCodeAction(form: FormData): Promise<void> {
 
 // ── Dentro del examen ──
 
-async function currentAttempt(): Promise<string> {
-  const id = await examAttemptId();
+/** Credenciales del examen abierto (cookies httpOnly). Sin ellas, el alumno vuelve al ingreso del examen. */
+async function currentExam(): Promise<ExamSessionCookie> {
+  const session = await readExamSession();
   // No es «unauthorized» a propósito: runAction redirigiría al ingreso de la plataforma, que no aplica al alumno.
-  if (!id) throw new ApiError('not_found', 'Sin examen abierto', 404, undefined, 'Tu sesión de examen terminó. Vuelve a ingresar.');
-  return id;
+  if (!session) throw new ApiError('not_found', 'Sin examen abierto', 404, undefined, 'Tu sesión de examen terminó. Vuelve a ingresar.');
+  return session;
 }
+
+const credsOf = (session: ExamSessionCookie): ExamCredentials => ({ attemptId: session.attemptId, token: session.token });
 
 /** Correo del alumno de 13 años o más (SCRUM-47). No crea cuenta. */
 export async function saveStudentEmailAction(form: FormData): Promise<ActionResult<null>> {
   return runAction(async () => {
     const email = cleanText(form.get('email'), 254).toLowerCase();
     if (!isEmail(email)) throw new ApiError('validation', 'Correo no válido', 400, undefined, 'Escribe un correo válido.');
-    await publicDiagnostic.saveStudentEmail(await currentAttempt(), email);
+    const session = await currentExam();
+    await publicDiagnostic.saveStudentEmail(credsOf(session), email);
+    await updateExamStudentEmail(email);
     return null;
   });
 }
 
-export async function saveAnswerAction(questionId: string, optionIndex: number): Promise<ActionResult<null>> {
+export async function saveAnswerAction(questionId: string, option: number): Promise<ActionResult<null>> {
   return runAction(async () => {
-    const attemptId = await currentAttempt();
-    const limited = await limitBy(answerLimiter, attemptId);
+    const session = await currentExam();
+    const limited = await limitBy(answerLimiter, session.attemptId);
     if (limited) throw new ApiError('rate_limited', 'Demasiadas respuestas seguidas', 429, 60, limited);
-    if (typeof questionId !== 'string' || questionId.length > 64) throw new ApiError('validation', 'Pregunta no válida', 400);
-    await publicDiagnostic.saveAnswer(attemptId, questionId, optionIndex);
+    if (typeof questionId !== 'string' || !UUID_RE.test(questionId)) throw new ApiError('validation', 'Pregunta no válida', 400);
+    if (!Number.isInteger(option) || option < 0 || option > 3) throw new ApiError('validation', 'Respuesta no válida', 400, undefined, 'Elige una de las cuatro opciones.');
+    await publicDiagnostic.saveAnswer(credsOf(session), questionId, option);
     return null;
   });
 }
@@ -103,16 +119,17 @@ export async function saveAnswerAction(questionId: string, optionIndex: number):
 /** «Terminar prueba» confirmado. Cierra la sesión de examen: el código ya no vuelve a abrirlo. */
 export async function submitExamAction(): Promise<ActionResult<null>> {
   const response = await runAction(async () => {
-    await publicDiagnostic.submit(await currentAttempt());
+    const session = await currentExam();
+    await publicDiagnostic.submit(credsOf(session));
     return null;
   });
   if (!response.ok) return response;
-  await clearExamAttempt();
+  await clearExamSession();
   // Confirmación desde el servidor: borrar la cookie refresca la ruta y perdería el estado del cliente.
   redirect(`${EXAM_PAGE}?enviado=1`);
 }
 
-// ── Portal del padre (SCRUM-48, método de ingreso PENDIENTE) ──
+// ── Portal del padre (SCRUM-48, método de ingreso PENDIENTE; solo mock) ──
 
 export interface ParentSignInState {
   error?: string;

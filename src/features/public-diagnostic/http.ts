@@ -1,36 +1,113 @@
 import 'server-only';
 import { apiRequest } from '@/lib/http/api-client';
 import { ApiError } from '@/lib/http/errors';
-import type { PublicDiagnosticApi } from './api';
-import type { ExamAttempt, ExamSession, RegistrationResult } from './types';
+import type { PublicDiagnosticApi, ExamCredentials } from './api';
+import type { DiagnosticLevel, ExamAttempt, ExamFicha, ExamQuestion, ExamSession, MaterialView, RegistrationResult } from './types';
 
-// Contrato con la API .NET (rutas bajo API_BASE_URL, que incluye /api/v1). Sin token: son rutas públicas.
-// Pendiente del backend: PUT .../student-email (correo del alumno de 13+) y el portal del padre.
+// Contrato real con la API .NET (feature/diagnostico-backend, controlador PublicProspectDiagnosticsController).
+// Las rutas cuelgan de API_BASE_URL, que debe incluir /api/v1 (como los demás servicios).
+// La cookie pd_examen la envía el backend en la sesión; aquí se guarda en nuestra cookie httpOnly y se reenvía.
+// Pendiente en el backend: PUT .../student-email (no existe en c69552d); el ingreso del padre (sin decidir).
 
-const pending = (): never => {
-  throw new ApiError('unavailable', 'El portal del padre aún no está disponible.', 503);
-};
+const PD_COOKIE = 'pd_examen';
+
+const enc = encodeURIComponent;
+const attemptPath = (attemptId: string) => `/public/diagnostics/attempts/${enc(attemptId)}`;
+const cookieFor = (creds: ExamCredentials) => (creds.token ? `${PD_COOKIE}=${creds.token}` : undefined);
+
+/** Lee el valor de una cookie que el backend envía en Set-Cookie. */
+function setCookieValue(response: Response, name: string): string | null {
+  for (const header of response.headers.getSetCookie()) {
+    const pair = header.split(';')[0] ?? '';
+    const eq = pair.indexOf('=');
+    if (eq > 0 && pair.slice(0, eq).trim() === name) return pair.slice(eq + 1).trim();
+  }
+  return null;
+}
+
+/** Forma que devuelve GET attempts/{id} en el backend (AttemptView). */
+interface RawAttempt {
+  attemptId: string;
+  status: string;
+  startedAt: string;
+  endsAt: string;
+  questions: {
+    id: string;
+    number: number;
+    level: DiagnosticLevel;
+    levelLabel: string;
+    statement: string;
+    options: string[];
+    material: MaterialView;
+    selectedOption: number | null;
+  }[];
+}
+
+function toAttempt(raw: RawAttempt, ficha: ExamFicha): ExamAttempt {
+  const questions: ExamQuestion[] = raw.questions.map((q) => ({
+    id: q.id,
+    number: q.number,
+    level: q.level,
+    statement: q.statement,
+    material: q.material,
+    options: q.options,
+    selectedOption: q.selectedOption,
+  }));
+  return {
+    attemptId: raw.attemptId,
+    submitted: raw.status !== 'in_progress',
+    startedAt: raw.startedAt,
+    endsAt: raw.endsAt,
+    // El backend no repite nombre ni colegio en cada lectura: se toman de la ficha guardada al abrir el examen.
+    student: { name: ficha.studentName },
+    school: { name: ficha.schoolName },
+    studentEmail: ficha.studentEmail,
+    questions,
+  };
+}
 
 export const httpPublicDiagnostic: PublicDiagnosticApi = {
   register: (input) => apiRequest<RegistrationResult>('/public/diagnostics/registrations', { method: 'POST', body: input }),
-  startSession: (entry) => apiRequest<ExamSession>('/public/diagnostics/session', { method: 'POST', body: entry }),
-  getAttempt: (attemptId) =>
-    apiRequest<ExamAttempt>(`/public/diagnostics/attempts/${encodeURIComponent(attemptId)}`).catch((error) => {
+
+  startSession: async (entry) => {
+    let token: string | null = null;
+    const session = await apiRequest<ExamSession>('/public/diagnostics/session', {
+      method: 'POST',
+      body: entry,
+      onResponse: (response) => {
+        token = setCookieValue(response, PD_COOKIE);
+      },
+    });
+    return { session, token };
+  },
+
+  getAttempt: async (creds, ficha) => {
+    try {
+      const raw = await apiRequest<RawAttempt>(attemptPath(creds.attemptId), { cookie: cookieFor(creds) });
+      return toAttempt(raw, ficha);
+    } catch (error) {
       if (error instanceof ApiError && error.code === 'not_found') return null;
       throw error;
-    }),
-  saveAnswer: async (attemptId, questionId, optionIndex) => {
-    await apiRequest(`/public/diagnostics/attempts/${encodeURIComponent(attemptId)}/answers/${encodeURIComponent(questionId)}`, {
-      method: 'PUT',
-      body: { optionIndex },
-    });
+    }
   },
-  saveStudentEmail: async (attemptId, email) => {
-    await apiRequest(`/public/diagnostics/attempts/${encodeURIComponent(attemptId)}/student-email`, { method: 'PUT', body: { email } });
+
+  saveAnswer: async (creds, questionId, option) => {
+    await apiRequest(`${attemptPath(creds.attemptId)}/answers/${enc(questionId)}`, { method: 'PUT', body: { option }, cookie: cookieFor(creds) });
   },
-  submit: async (attemptId) => {
-    await apiRequest(`/public/diagnostics/attempts/${encodeURIComponent(attemptId)}/submit`, { method: 'POST' });
+
+  saveStudentEmail: async (creds, email) => {
+    await apiRequest(`${attemptPath(creds.attemptId)}/student-email`, { method: 'PUT', body: { email }, cookie: cookieFor(creds) });
   },
-  parentSignIn: pending,
-  parentPortal: pending,
+
+  submit: async (creds) => {
+    await apiRequest(`${attemptPath(creds.attemptId)}/submit`, { method: 'POST', cookie: cookieFor(creds) });
+  },
+
+  // Portal del padre: sin endpoints todavía. Hasta decidir el método de ingreso, no hay ingreso por correo real.
+  parentSignIn: async () => {
+    throw new ApiError('unavailable', 'El portal del padre aún no está disponible.', 503);
+  },
+  parentPortal: async () => {
+    throw new ApiError('unavailable', 'El portal del padre aún no está disponible.', 503);
+  },
 };

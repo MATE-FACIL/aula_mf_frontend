@@ -181,7 +181,7 @@ function ExamRunner({ attempt, serverNow }: { attempt: ExamAttempt; serverNow: n
         <section className={styles.questionCard} aria-live="polite">
           <p className={styles.levelTag}>{LEVEL_LABEL[question.level]} · Pregunta {index + 1} de {total}</p>
           <h2 className={styles.statement}>{question.statement}</h2>
-          {question.material && <ExamMaterialView material={question.material} />}
+          <ExamMaterialView material={question.material} />
           <fieldset className={styles.options} disabled={locked}>
             <legend className="visually-hidden">Alternativas</legend>
             {question.options.map((text, i) => (
