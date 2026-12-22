@@ -80,6 +80,7 @@ import type {
   StudentDiagnostic,
 } from '@/types/diagnostic';
 import type { FamilyConsent } from '@/types/consent';
+import type { DiagnosticQuestionAdmin, DiagnosticQuestionInput, ImportGroup, ImportPreview, ProspectDetail, ProspectFilters, ProspectListItem } from '@/types/diagnostic-admin';
 import type { ContentLesson, ContentUnit, CourseContent, LessonPayload, UploadGrant, UploadKind } from '@/types/content';
 import type { StudentCourseContent } from '@/types/content';
 import type { Competency, EvaluationPayload, EvaluationResults, TeacherEvaluation, TeacherEvaluationDetail } from '@/types/evaluations';
@@ -355,6 +356,31 @@ export interface DiagnosticService {
   confirm(ctx: RequestContext, attemptId: string, level: string): Promise<DiagnosticReview>;
 }
 
+/**
+ * Administración del diagnóstico (SCRUM-85/86/87). Solo el administrador. Las preguntas se guardan por etapa; la carga
+ * del Excel llega como vista previa con errores y NADA se publica hasta `publishImport`.
+ */
+export interface DiagnosticAdminService {
+  /** Preguntas publicadas de una etapa (con la respuesta correcta: es lectura del equipo). */
+  listQuestions(ctx: RequestContext, stage: DiagnosticStage): Promise<DiagnosticQuestionAdmin[]>;
+  /** Alta (sin id) o edición (con id) de UNA pregunta. La API no tiene borrado: reemplazar = editar. */
+  saveQuestion(ctx: RequestContext, question: DiagnosticQuestionInput): Promise<DiagnosticQuestionAdmin>;
+  /** Sube el Excel lleno y devuelve la vista previa: errores por fila y preguntas listas. Todavía no publica nada. */
+  uploadImport(ctx: RequestContext, file: File, group: ImportGroup): Promise<ImportPreview>;
+  /** Publica la importación (solo si la vista previa no tiene errores). */
+  publishImport(ctx: RequestContext, importId: string): Promise<{ published: number }>;
+
+  listProspects(ctx: RequestContext, filters: ProspectFilters): Promise<ProspectListItem[]>;
+  /** null si el prospecto no existe. */
+  getProspect(ctx: RequestContext, prospectId: string): Promise<ProspectDetail | null>;
+  /** Genera el PDF del resultado (SCRUM-87). */
+  generateReport(ctx: RequestContext, prospectId: string): Promise<ProspectDetail>;
+  /** Envío MANUAL por correo al padre, decidido por el administrador. */
+  sendReport(ctx: RequestContext, prospectId: string): Promise<ProspectDetail>;
+  /** Libera el resultado para que el padre lo vea en su portal. El envío por correo sigue siendo manual. */
+  releaseResult(ctx: RequestContext, prospectId: string): Promise<ProspectDetail>;
+}
+
 /** Lecciones reales del alumno (SCRUM-56): sus cursos con las sesiones publicadas, video y materiales. */
 export interface StudentContentService {
   listCourses(ctx: RequestContext): Promise<StudentCourseContent[]>;
@@ -375,4 +401,5 @@ export interface Services {
   diagnostic: DiagnosticService;
   studentContent: StudentContentService;
   assignments: AssignmentService;
+  diagnosticAdmin: DiagnosticAdminService;
 }

@@ -8,6 +8,7 @@ import { backendAuth } from './http/auth';
 import { fetchLiveSchedule } from './http/classes';
 import { fetchChildren } from './http/family';
 import { httpDiagnostic } from './http/diagnostic';
+import { httpDiagnosticAdmin } from './http/diagnostic-admin';
 import { httpAssessments } from './http/assessments';
 import { httpPractice } from './http/practice';
 import { buildLearningPath } from './http/learning-path';
@@ -49,6 +50,8 @@ export const hybridServices: Services = {
   practice: httpPractice,
   teacher: httpTeacher,
   diagnostic: httpDiagnostic,
+  // Carga de preguntas, prospectos y PDF: API real (SCRUM-85/86/87).
+  diagnosticAdmin: httpDiagnosticAdmin,
   studentContent: httpStudentContent,
   assignments: httpAssignments,
   students: {

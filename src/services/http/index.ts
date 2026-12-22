@@ -5,6 +5,7 @@ import type { Services } from '../contracts';
 import { httpAdmin } from './admin';
 import { fetchTasks, httpAssignments } from './assignments';
 import { httpDiagnostic } from './diagnostic';
+import { httpDiagnosticAdmin } from './diagnostic-admin';
 import { backendAuth } from './auth';
 import { fetchLiveSchedule } from './classes';
 import { fetchStudentAttendance } from './student-attendance';
@@ -27,6 +28,7 @@ export const httpServices: Services = {
   practice: httpPractice,
   teacher: httpTeacher,
   diagnostic: httpDiagnostic,
+  diagnosticAdmin: httpDiagnosticAdmin,
   studentContent: httpStudentContent,
   assignments: httpAssignments,
 
