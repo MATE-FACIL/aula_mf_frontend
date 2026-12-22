@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { ActionForm, SubmitButton } from '@/features/admin/components/action-form';
 import { publishImportAction } from '@/features/diagnostic/admin-actions';
-import { LEVEL_NAME, MATERIAL_NAME, SCHOOL_TYPE_NAME, STAGE_NAME, type ImportPreview } from '@/types/diagnostic-admin';
+import { LEVEL_NAME, MATERIAL_NAME, SCHOOL_TYPE_NAME, STAGE_NAME, type ImportPreview, type SchoolType } from '@/types/diagnostic-admin';
+import type { DiagnosticStage } from '@/types/diagnostic';
 import styles from './diagnostic-admin.module.css';
 
 // Carga del Excel (SCRUM-85): sube el archivo, ve la VISTA PREVIA con los errores de cada fila y solo después puede
@@ -13,10 +14,17 @@ import styles from './diagnostic-admin.module.css';
 const UPLOAD_URL = '/admin/diagnosticos/preguntas/importar/archivo';
 const TEMPLATE_URL = '/admin/diagnosticos/preguntas/plantilla';
 
+const MAX_GRADE: Record<string, number> = { primary: 6, secondary: 5 };
+
 export function ImportPanel() {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Option A: el grupo se elige ANTES de subir. El archivo debe traer solo preguntas de ese grupo.
+  const [stage, setStage] = useState<'' | 'primary' | 'secondary'>('');
+  const [schoolType, setSchoolType] = useState<'' | 'private' | 'national'>('');
+  const [grade, setGrade] = useState('');
+  const groupReady = stage !== '' && schoolType !== '' && grade !== '';
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,11 +34,18 @@ export function ImportPanel() {
       setError('Elige el archivo Excel lleno.');
       return;
     }
+    if (!groupReady) {
+      setError('Elige el tipo de colegio, la etapa y el grado antes de subir el archivo.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const body = new FormData();
       body.set('file', file, file.name);
+      body.set('schoolType', schoolType);
+      body.set('stage', stage);
+      body.set('grade', grade);
       const response = await fetch(UPLOAD_URL, { method: 'POST', body });
       const data = (await response.json().catch(() => ({}))) as ImportPreview & { error?: string };
       if (!response.ok) {
@@ -55,13 +70,43 @@ export function ImportPanel() {
       </section>
 
       <section className="card section" aria-labelledby="paso-2">
-        <h2 id="paso-2" className="h3">2. Sube el Excel lleno</h2>
+        <h2 id="paso-2" className="h3">2. Elige el grupo</h2>
+        <p className="small muted">Un archivo sirve para un solo grupo. Primero elige el tipo de colegio, luego la etapa y el grado.</p>
+        <div className={styles.group}>
+          <label className="label">Tipo de colegio
+            <select className="input" value={schoolType} onChange={(e) => setSchoolType(e.target.value as typeof schoolType)} required>
+              <option value="">Elige…</option>
+              <option value="private">Particular</option>
+              <option value="national">Nacional</option>
+            </select>
+          </label>
+          <label className="label">Etapa
+            <select className="input" value={stage} onChange={(e) => { setStage(e.target.value as typeof stage); setGrade(''); }} required>
+              <option value="">Elige…</option>
+              <option value="primary">Primaria</option>
+              <option value="secondary">Secundaria</option>
+            </select>
+          </label>
+          <label className="label">Grado
+            <select className="input" value={grade} onChange={(e) => setGrade(e.target.value)} disabled={stage === ''} required>
+              <option value="">{stage === '' ? 'Primero elige la etapa' : 'Elige…'}</option>
+              {stage !== '' && Array.from({ length: MAX_GRADE[stage] }, (_, i) => (
+                <option key={i + 1} value={i + 1}>{stage === 'primary' ? `${i + 1}.º de primaria` : `${i + 1}.º de secundaria`}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {groupReady && <p className="small">Grupo elegido: {SCHOOL_TYPE_NAME[schoolType as SchoolType]} · {STAGE_NAME[stage as DiagnosticStage]} · {grade}.º</p>}
+      </section>
+
+      <section className="card section" aria-labelledby="paso-3">
+        <h2 id="paso-3" className="h3">3. Sube el Excel lleno</h2>
         <form onSubmit={upload} className={styles.dropzone} aria-label="Subir Excel de preguntas">
           <label className="label">Archivo .xlsx (máximo 2 MB)
             <input className="input" type="file" name="file" accept=".xlsx" required />
           </label>
           <div className={styles.actions}>
-            <button className="btn btn--primary" type="submit" disabled={busy} aria-busy={busy}>{busy ? 'Revisando el archivo…' : 'Subir y revisar'}</button>
+            <button className="btn btn--primary" type="submit" disabled={busy || !groupReady} aria-busy={busy}>{busy ? 'Revisando el archivo…' : 'Subir y revisar'}</button>
             {preview && <button className="btn" type="button" onClick={() => setPreview(null)}>Quitar vista previa</button>}
           </div>
         </form>
@@ -79,7 +124,7 @@ function Preview({ preview }: { preview: ImportPreview }) {
   const canPublish = !hasErrors && preview.importId !== null && preview.questions.length > 0;
   return (
     <section className="card section" aria-labelledby="vista-previa">
-      <h2 id="vista-previa" className="h3">3. Vista previa de «{preview.fileName}»</h2>
+      <h2 id="vista-previa" className="h3">4. Vista previa de «{preview.fileName}»</h2>
       <div className={styles.summary}>
         <span>{preview.totalRows} filas leídas</span>
         <span className={styles.summaryOk}>{preview.questions.length} listas</span>

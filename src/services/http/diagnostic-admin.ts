@@ -52,9 +52,12 @@ export const httpDiagnosticAdmin: DiagnosticAdminService = {
     return saved && typeof saved === 'object' && 'id' in saved ? questionFromApi(saved) : { ...question, id: question.id ?? '' };
   },
 
-  uploadImport: async ({ token }, file) => {
+  uploadImport: async ({ token }, file, group) => {
     const form = new FormData();
     form.set('file', file, file.name);
+    form.set('schoolType', group.schoolType);
+    form.set('stage', group.stage);
+    form.set('grade', String(group.grade));
     const preview = await apiRequest<ApiImportPreview>('/admin/diagnostics/questions/import', { method: 'POST', token, body: form });
     return importPreviewFromApi(preview, file.name);
   },

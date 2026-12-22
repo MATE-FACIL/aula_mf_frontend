@@ -26,6 +26,9 @@ export const SCHOOL_TYPES = ['national', 'private'] as const;
 export type SchoolType = (typeof SCHOOL_TYPES)[number];
 export const SCHOOL_TYPE_NAME: Record<SchoolType, string> = { national: 'Estatal', private: 'Privado' };
 
+/** Grupo elegido antes de subir el Excel: un archivo = un solo grupo (tipo de colegio, etapa y grado). */
+export interface ImportGroup { schoolType: SchoolType; stage: DiagnosticStage; grade: number }
+
 export const MATERIAL_KINDS = ['text', 'chart', 'image', 'video'] as const;
 export type MaterialKind = (typeof MATERIAL_KINDS)[number];
 export const MATERIAL_NAME: Record<MaterialKind, string> = {

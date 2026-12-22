@@ -80,7 +80,7 @@ import type {
   StudentDiagnostic,
 } from '@/types/diagnostic';
 import type { FamilyConsent } from '@/types/consent';
-import type { DiagnosticQuestionAdmin, DiagnosticQuestionInput, ImportPreview, ProspectDetail, ProspectFilters, ProspectListItem } from '@/types/diagnostic-admin';
+import type { DiagnosticQuestionAdmin, DiagnosticQuestionInput, ImportGroup, ImportPreview, ProspectDetail, ProspectFilters, ProspectListItem } from '@/types/diagnostic-admin';
 import type { ContentLesson, ContentUnit, CourseContent, LessonPayload, UploadGrant, UploadKind } from '@/types/content';
 import type { StudentCourseContent } from '@/types/content';
 import type { Competency, EvaluationPayload, EvaluationResults, TeacherEvaluation, TeacherEvaluationDetail } from '@/types/evaluations';
@@ -366,7 +366,7 @@ export interface DiagnosticAdminService {
   /** Alta (sin id) o edición (con id) de UNA pregunta. La API no tiene borrado: reemplazar = editar. */
   saveQuestion(ctx: RequestContext, question: DiagnosticQuestionInput): Promise<DiagnosticQuestionAdmin>;
   /** Sube el Excel lleno y devuelve la vista previa: errores por fila y preguntas listas. Todavía no publica nada. */
-  uploadImport(ctx: RequestContext, file: File): Promise<ImportPreview>;
+  uploadImport(ctx: RequestContext, file: File, group: ImportGroup): Promise<ImportPreview>;
   /** Publica la importación (solo si la vista previa no tiene errores). */
   publishImport(ctx: RequestContext, importId: string): Promise<{ published: number }>;
 

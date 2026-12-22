@@ -152,7 +152,7 @@ export const mockDiagnosticAdmin: DiagnosticAdminService = {
     return created;
   },
 
-  async uploadImport(ctx, file) {
+  async uploadImport(ctx, file, _group) {
     requireAdmin(ctx);
     await delay();
     const preview = sampleImport(file.name);
