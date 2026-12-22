@@ -34,3 +34,16 @@ export const ADMIN_NAV: NavItem[] = [
   { href: '/admin/cursos', label: 'Cursos', icon: 'courses' },
   { href: '/admin/categorias', label: 'Categorías', short: 'Categ.', icon: 'categories' },
 ];
+
+export const FAMILY_NAV: NavItem[] = [
+  { href: '/familia', label: 'Inicio', icon: 'home', exact: true },
+  { href: '/familia/consentimiento', label: 'Consentimiento', short: 'Consent.', icon: 'family' },
+];
+
+export const PARENT_NAV: NavItem[] = [
+  { href: '/padre', label: 'Inicio', icon: 'home', exact: true },
+  { href: '/padre/evaluaciones', label: 'Evaluaciones', short: 'Evaluar', icon: 'exams' },
+  { href: '/padre/matricula', label: 'Matrícula', short: 'Matríc.', icon: 'enrollments' },
+  { href: '/padre/pagos', label: 'Pagos', icon: 'categories' },
+  { href: '/padre/catalogo', label: 'Catálogo', short: 'Catálogo', icon: 'courses' },
+];

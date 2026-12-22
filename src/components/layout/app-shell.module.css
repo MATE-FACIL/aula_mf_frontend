@@ -44,20 +44,20 @@
   .frame { grid-template-columns: minmax(0, 1fr); }
   .nav {
     position: fixed; z-index: 45; inset: auto 0 0 0; height: auto;
-    flex-direction: row; justify-content: space-around; gap: .05rem; overflow: visible;
+    flex-direction: row; justify-content: flex-start; gap: .05rem; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
     border-right: 0; border-top: var(--borde);
     /* La barra llega hasta el borde de la pantalla; el relleno inferior deja los botones sobre la barra de gestos. */
     padding: .35rem calc(.25rem + var(--sar)) calc(.35rem + var(--sab)) calc(.25rem + var(--sal));
   }
   .navLink {
-    flex: 1 1 0; min-width: 0; justify-content: center; flex-direction: column; gap: 0; padding: .3rem 0; text-align: center;
+    flex: 1 0 auto; min-width: 3.4rem; justify-content: center; flex-direction: column; gap: 0; padding: .3rem 0; text-align: center;
     /* Escala con el ancho para que «Lecciones» quepa en 320 px sin tocar al vecino. */
     font-size: clamp(.6rem, 2.9vw, .72rem);
   }
   .navLink[aria-current='page'] { box-shadow: none; }
   .navIcon, .navLink[aria-current='page'] .navIcon { width: 1.8rem; height: 1.8rem; background: transparent; }
   .navLabel { display: none; }
-  .navShort { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .navShort { display: block; white-space: nowrap; }
   .content {
     padding-left: max(var(--gutter), var(--sal));
     padding-bottom: calc(var(--bottom-nav-h) + var(--sab) + 1.5rem);

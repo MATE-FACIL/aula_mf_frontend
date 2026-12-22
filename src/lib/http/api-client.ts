@@ -20,6 +20,10 @@ export interface RequestOptions {
   /** Reintentos para peticiones idempotentes. Por defecto 1 en GET y 0 en el resto. */
   retries?: number;
   signal?: AbortSignal;
+  /** Cabecera Cookie a enviar (p. ej. la cookie de sesión de un examen). */
+  cookie?: string;
+  /** Recibe la respuesta ya válida (para leer Set-Cookie). */
+  onResponse?: (response: Response) => void;
 }
 
 const RETRYABLE_STATUS = new Set([502, 503, 504]);
@@ -50,7 +54,7 @@ export function query(params: Record<string, string | number | undefined | null>
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, token, timeoutMs = env.apiTimeoutMs, signal } = options;
+  const { method = 'GET', body, token, timeoutMs = env.apiTimeoutMs, signal, cookie } = options;
   const retries = options.retries ?? (method === 'GET' ? 1 : 0);
   const url = `${env.apiBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;
   const isForm = body instanceof FormData;
@@ -58,6 +62,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
+  if (cookie) headers.Cookie = cookie;
 
   for (let attempt = 0; ; attempt++) {
     const timeout = AbortSignal.timeout(timeoutMs);
@@ -79,6 +84,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         throw new ApiError(codeFromStatus(response.status), `${method} ${path} → ${response.status}`, response.status, retryAfter, await problemDetail(response));
       }
 
+      options.onResponse?.(response);
       if (response.status === 204) return undefined as T;
       return (await response.json()) as T;
     } catch (error) {
