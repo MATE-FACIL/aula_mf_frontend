@@ -1,11 +1,11 @@
 'use client';
 
-import { useCallback, useRef, useState, useTransition } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useCountdown } from '@/hooks/use-countdown';
-import { AUTO_SUBMIT_ON_TIMEOUT, STUDENT_EMAIL_MIN_AGE } from '../config';
+import { AUTO_SUBMIT_ON_TIMEOUT } from '../config';
 import { LEVEL_LABEL, LEVEL_ORDER, type ExamAttempt, type ExamQuestion } from '../types';
 import { formatClock } from '../validation';
-import { saveAnswerAction, saveStudentEmailAction, submitExamAction } from '../actions';
+import { saveAnswerAction, submitExamAction } from '../actions';
 import { ExamMaterialView } from './exam-material';
 import styles from '../public-diagnostic.module.css';
 
@@ -29,25 +29,6 @@ export function ExamSent() {
 }
 
 function BeforeExam({ attempt, onStart }: { attempt: ExamAttempt; onStart: () => void }) {
-  const [age, setAge] = useState<'yes' | 'no' | null>(attempt.studentEmail ? 'yes' : null);
-  const [savedEmail, setSavedEmail] = useState<string | null>(attempt.studentEmail);
-  const [error, setError] = useState('');
-  const [pending, startTransition] = useTransition();
-  const canStart = age === 'no' || (age === 'yes' && savedEmail !== null);
-
-  const saveEmail = (form: FormData) => {
-    const email = String(form.get('email') ?? '').trim().toLowerCase();
-    startTransition(async () => {
-      const result = await saveStudentEmailAction(form);
-      if (result.ok) {
-        setSavedEmail(email);
-        setError('');
-      } else {
-        setError(result.error);
-      }
-    });
-  };
-
   return (
     <section className={styles.card} aria-labelledby="antes-de-empezar">
       <h2 id="antes-de-empezar">Antes de empezar</h2>
@@ -62,28 +43,7 @@ function BeforeExam({ attempt, onStart }: { attempt: ExamAttempt; onStart: () =>
         <li>Cuando termines, pulsa «Terminar prueba».</li>
       </ul>
 
-      <fieldset className={styles.fieldset}>
-        <legend>¿Tiene {STUDENT_EMAIL_MIN_AGE} años o más?</legend>
-        <div className={styles.chips}>
-          <label className={styles.chip}><input type="radio" name="age" checked={age === 'yes'} onChange={() => setAge('yes')} /><span>Sí</span></label>
-          <label className={styles.chip}><input type="radio" name="age" checked={age === 'no'} onChange={() => setAge('no')} /><span>No</span></label>
-        </div>
-      </fieldset>
-
-      {age === 'yes' && savedEmail === null && (
-        <form action={saveEmail} className={styles.form}>
-          <label className="label">
-            Correo del alumno
-            <input className="input" name="email" type="email" inputMode="email" autoComplete="email" required />
-          </label>
-          <p className={styles.muted}>Es solo para contacto. Registrar el correo no crea una cuenta.</p>
-          <button type="submit" className="btn" disabled={pending} aria-busy={pending}>{pending ? 'Guardando…' : 'Guardar correo'}</button>
-        </form>
-      )}
-      {age === 'yes' && savedEmail !== null && <p className={styles.muted}>Correo guardado.</p>}
-      {error && <p className={styles.error} role="alert">{error}</p>}
-
-      <button type="button" className="btn btn--primary btn--lg" disabled={!canStart} onClick={onStart}>Empezar la prueba</button>
+      <button type="button" className="btn btn--primary btn--lg" onClick={onStart}>Empezar la prueba</button>
     </section>
   );
 }
