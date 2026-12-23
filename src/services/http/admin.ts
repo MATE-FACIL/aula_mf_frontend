@@ -18,6 +18,7 @@ export const httpAdmin: AdminService = {
   getUser: ({ token }, userId) => nullOn404(apiRequest(`/admin/users/${enc(userId)}`, { token })),
   createStudent: ({ token }, input) => apiRequest('/admin/students', { method: 'POST', token, body: input }),
   createGuardian: ({ token }, input) => apiRequest('/admin/guardians', { method: 'POST', token, body: input }),
+  createAdministrator: ({ token }, input) => apiRequest('/admin/administrators', { method: 'POST', token, body: input }),
   setUserActive: ({ token }, userId, active) =>
     apiRequest(`/admin/users/${enc(userId)}/status`, { method: 'PUT', token, body: { isActive: active } }),
   linkStudent: ({ token }, guardianId, studentId) =>

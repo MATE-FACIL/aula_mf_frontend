@@ -80,6 +80,16 @@ export async function createGuardianAction(_prev: AdminActionState, form: FormDa
   });
 }
 
+export async function createAdministratorAction(_prev: AdminActionState, form: FormData): Promise<AdminActionState> {
+  return adminMutation(async (ctx) => {
+    const parsed = parseGuardianForm(form);
+    if (!parsed.ok) return invalid(parsed.fieldErrors);
+    const credentials = await services.admin.createAdministrator(ctx, parsed.value);
+    refresh();
+    return { credentials, message: 'Administrador creado.' };
+  });
+}
+
 export async function setUserActiveAction(_prev: AdminActionState, form: FormData): Promise<AdminActionState> {
   return adminMutation(async (ctx) => {
     const [userId] = ids(form, 'userId') ?? [];

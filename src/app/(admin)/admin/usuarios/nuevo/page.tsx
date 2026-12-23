@@ -35,6 +35,6 @@ async function NewUserForms({ searchParams }: Pick<PageProps<'/admin/usuarios/nu
     if (person?.roles.includes('guardian')) guardian = { id: person.id, fullName: person.fullName };
   }
 
-  const tab = params.tipo === 'tutor' ? 'guardian' : params.tipo === 'profesor' ? 'instructor' : 'student';
+  const tab = params.tipo === 'tutor' ? 'guardian' : params.tipo === 'profesor' ? 'instructor' : params.tipo === 'administrador' ? 'administrator' : 'student';
   return <CreatePersonForms guardian={guardian} defaultTab={tab} />;
 }

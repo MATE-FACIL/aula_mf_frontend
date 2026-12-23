@@ -197,6 +197,7 @@ export interface AdminService {
   getUser(ctx: RequestContext, userId: string): Promise<AdminUserDetail | null>;
   createStudent(ctx: RequestContext, input: NewStudentInput): Promise<IssuedCredentials>;
   createGuardian(ctx: RequestContext, input: NewGuardianInput): Promise<IssuedCredentials>;
+  createAdministrator(ctx: RequestContext, input: NewGuardianInput): Promise<IssuedCredentials>;
   setUserActive(ctx: RequestContext, userId: string, active: boolean): Promise<void>;
   linkStudent(ctx: RequestContext, guardianId: string, studentId: string): Promise<void>;
   unlinkStudent(ctx: RequestContext, guardianId: string, studentId: string): Promise<void>;
