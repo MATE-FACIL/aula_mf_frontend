@@ -123,6 +123,7 @@ export interface ProspectListItem {
   parentName: string;
   dni: string | null;
   email: string;
+  phone: string;
   registeredAt: string;
   status: ProspectStatus;
   score: number | null;

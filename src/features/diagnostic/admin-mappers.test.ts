@@ -8,6 +8,7 @@ const detail: ApiProspectDetail = {
     studentName: 'juana juarez castro',
     guardianName: 'José Alexander La Torre Del Valle',
     guardianEmail: 'padre@ejemplo.test',
+    guardianPhone: '987654321',
     stage: 'primary',
     stageLabel: 'Primaria',
     grade: 6,
