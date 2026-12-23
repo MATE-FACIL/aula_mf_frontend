@@ -30,7 +30,7 @@ export function RegistrationForm() {
           <input className="input" name="guardianName" autoComplete="name" defaultValue={v.guardianName} aria-invalid={!!e.guardianName} aria-describedby="e-guardianName" />
           <span id="e-guardianName" className={styles.fieldError}>{e.guardianName}</span>
         </label>
-        <div className={styles.twoCols}>
+        <div className={styles.threeCols}>
           <label className="label">
             Correo
             <input className="input" name="guardianEmail" type="email" inputMode="email" autoComplete="email" defaultValue={v.guardianEmail} aria-invalid={!!e.guardianEmail} aria-describedby="e-guardianEmail" />
@@ -40,6 +40,11 @@ export function RegistrationForm() {
             DNI
             <input className="input" name="guardianDni" inputMode="numeric" maxLength={8} autoComplete="off" defaultValue={v.guardianDni} aria-invalid={!!e.guardianDni} aria-describedby="e-guardianDni" />
             <span id="e-guardianDni" className={styles.fieldError}>{e.guardianDni}</span>
+          </label>
+          <label className="label">
+            Teléfono
+            <input className="input" name="guardianPhone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={v.guardianPhone} aria-invalid={!!e.guardianPhone} aria-describedby="e-guardianPhone" />
+            <span id="e-guardianPhone" className={styles.fieldError}>{e.guardianPhone}</span>
           </label>
         </div>
       </fieldset>

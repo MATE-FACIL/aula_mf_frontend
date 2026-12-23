@@ -44,7 +44,7 @@ export function formatClock(totalSeconds: number): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${pad(m)}:${pad(sec)}`;
 }
 
-export type RegistrationErrors = Partial<Record<'guardianName' | 'guardianEmail' | 'guardianDni' | 'studentName' | 'stage' | 'grade' | 'schoolType' | 'schoolName', string>>;
+export type RegistrationErrors = Partial<Record<'guardianName' | 'guardianEmail' | 'guardianDni' | 'guardianPhone' | 'studentName' | 'stage' | 'grade' | 'schoolType' | 'schoolName', string>>;
 
 /** Valida el formulario de registro. Devuelve errores por campo o el valor listo para la API. */
 export function validateRegistration(form: Record<string, string>): { errors: RegistrationErrors; value?: RegistrationInput } {
@@ -52,6 +52,7 @@ export function validateRegistration(form: Record<string, string>): { errors: Re
   const guardianName = form.guardianName?.trim() ?? '';
   const guardianEmail = (form.guardianEmail ?? '').trim().toLowerCase();
   const guardianDni = (form.guardianDni ?? '').trim();
+  const guardianPhone = (form.guardianPhone ?? '').replace(/[\s-]/g, '');
   const studentName = form.studentName?.trim() ?? '';
   const schoolName = form.schoolName?.trim() ?? '';
   const stage = form.stage as Stage;
@@ -61,6 +62,7 @@ export function validateRegistration(form: Record<string, string>): { errors: Re
   if (guardianName.length < 3 || guardianName.length > 120) errors.guardianName = 'Escribe el nombre completo del padre o tutor.';
   if (!isEmail(guardianEmail)) errors.guardianEmail = 'Escribe un correo válido.';
   if (!/^\d{8}$/.test(guardianDni)) errors.guardianDni = 'El DNI tiene 8 números.';
+  if (!/^\+?\d{7,15}$/.test(guardianPhone)) errors.guardianPhone = 'Escribe el teléfono del padre: entre 7 y 15 números.';
   if (studentName.length < 3 || studentName.length > 120) errors.studentName = 'Escribe el nombre completo del alumno.';
   if (stage !== 'primary' && stage !== 'secondary') errors.stage = 'Elige primaria o secundaria.';
   const maxGrade = stage === 'primary' || stage === 'secondary' ? GRADES_BY_STAGE[stage] : 0;
@@ -72,7 +74,7 @@ export function validateRegistration(form: Record<string, string>): { errors: Re
   return {
     errors,
     value: {
-      guardian: { name: guardianName, email: guardianEmail, dni: guardianDni },
+      guardian: { name: guardianName, email: guardianEmail, dni: guardianDni, phone: guardianPhone },
       student: { name: studentName, stage, grade, schoolType, schoolName },
     },
   };
