@@ -508,6 +508,20 @@ export const mockAdmin: AdminService = {
     return { userId: person.id, loginIdentifier: email, initialPassword: newPassword() };
   },
 
+  async createAdministrator(ctx, input) {
+    requireAdmin(ctx);
+    await delay();
+    const email = input.email.trim();
+    ensureUnique(email, input.documentNumber?.trim());
+    const person: Person = {
+      id: randomUUID(), givenNames: input.givenNames, firstSurname: input.firstSurname, secondSurname: input.secondSurname ?? null,
+      email, documentType: input.documentType ?? null, documentNumber: input.documentNumber?.trim() || null, loginIdentifier: email,
+      roles: ['administrator'], status: 'active', createdAt: new Date().toISOString(), lastLoginAt: null,
+    };
+    store().people.push(person);
+    return { userId: person.id, loginIdentifier: email, initialPassword: newPassword() };
+  },
+
   async setUserActive(ctx, userId, active) {
     requireAdmin(ctx);
     await delay();
