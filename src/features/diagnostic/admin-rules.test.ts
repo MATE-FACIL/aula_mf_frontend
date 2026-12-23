@@ -96,7 +96,7 @@ describe('parseProspectFilters y filterProspects', () => {
   });
 
   it('filtra por colegio y grado sin depender de la API', () => {
-    const base = { age: null, dni: null, email: '', parentName: '', registeredAt: '', score: null } as const;
+    const base = { age: null, dni: null, email: '', phone: '', parentName: '', registeredAt: '', score: null } as const;
     const items: ProspectListItem[] = [
       { ...base, id: '1', studentName: 'A', stage: 'primary', grade: 6, schoolType: 'national', schoolName: 'Micaela Bastidas', status: 'with_result' },
       { ...base, id: '2', studentName: 'B', stage: 'primary', grade: 3, schoolType: 'private', schoolName: 'San Roque', status: 'registered' },

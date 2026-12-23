@@ -55,6 +55,7 @@ export interface ApiProspectSummary {
   studentName: string;
   guardianName: string;
   guardianEmail: string;
+  guardianPhone: string;
   stage: 'primary' | 'secondary';
   stageLabel: string;
   grade: number;
@@ -168,6 +169,7 @@ export function prospectFromApi(s: ApiProspectSummary): ProspectListItem {
     parentName: s.guardianName,
     dni: null,
     email: s.guardianEmail,
+    phone: s.guardianPhone,
     registeredAt: s.createdAt,
     status: s.status as ProspectListItem['status'],
     score: s.score,

@@ -62,7 +62,7 @@ export function ProspectTable({ items }: { items: ProspectListItem[] }) {
         <thead>
           <tr>
             <th>Alumno</th><th className={admin.num}>Edad</th><th>Etapa</th><th>Grado</th><th>Colegio</th>
-            <th>Padre</th><th>DNI</th><th>Correo</th><th>Registro</th><th>Estado</th><th><span className="visually-hidden">Ficha</span></th>
+            <th>Padre</th><th>DNI</th><th>Teléfono</th><th>Correo</th><th>Registro</th><th>Estado</th><th><span className="visually-hidden">Ficha</span></th>
           </tr>
         </thead>
         <tbody>
@@ -75,6 +75,7 @@ export function ProspectTable({ items }: { items: ProspectListItem[] }) {
               <td data-label="Colegio">{SCHOOL_TYPE_NAME[p.schoolType]}<span className={admin.sub}>{p.schoolName}</span></td>
               <td data-label="Padre">{p.parentName}</td>
               <td data-label="DNI" className={admin.mono}>{p.dni ?? '—'}</td>
+              <td data-label="Teléfono">{p.phone || '—'}</td>
               <td data-label="Correo">{p.email}</td>
               <td data-label="Registro">{when(p.registeredAt)}</td>
               <td data-label="Estado"><span className={admin.badge}>{PROSPECT_STATUS_NAME[p.status] ?? p.status}</span></td>
@@ -110,6 +111,7 @@ export function ProspectDetailView({ prospect }: { prospect: ProspectDetail }) {
             <dt>Colegio</dt><dd>{prospect.schoolName}</dd>
             <dt>Padre o tutor</dt><dd>{prospect.parentName}</dd>
             <dt>DNI</dt><dd className={admin.mono}>{prospect.dni ?? 'No registrado'}</dd>
+            <dt>Teléfono</dt><dd>{prospect.phone || 'No registrado'}</dd>
             <dt>Correo</dt><dd>{prospect.email}</dd>
           </dl>
         </section>

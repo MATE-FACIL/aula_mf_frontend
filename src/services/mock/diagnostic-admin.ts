@@ -93,7 +93,7 @@ function seedProspects(): StoredProspect[] {
     const reached = STATUS_ORDER.indexOf(status);
     const email = `${parentName.split(' ')[0].toLowerCase()}@correo.example`;
     return {
-      item: { id, studentName, age, stage, grade, schoolType, schoolName, parentName, dni, email, registeredAt: daysAgo(days + 1), status, score: reached >= 2 ? Math.round((correct * 100) / 10) : null },
+      item: { id, studentName, age, stage, grade, schoolType, schoolName, parentName, dni, email, phone: '', registeredAt: daysAgo(days + 1), status, score: reached >= 2 ? Math.round((correct * 100) / 10) : null },
       answers: reached >= 2 ? answers : null,
       status,
       pdfGenerated: reached >= 3,
