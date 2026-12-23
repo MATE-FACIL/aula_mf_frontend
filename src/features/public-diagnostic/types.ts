@@ -38,7 +38,7 @@ export interface ExamQuestion {
 }
 
 export interface RegistrationInput {
-  guardian: { name: string; email: string; dni: string };
+  guardian: { name: string; email: string; dni: string; phone: string };
   student: { name: string; stage: Stage; grade: number; schoolType: SchoolType; schoolName: string };
 }
 

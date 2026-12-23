@@ -5,6 +5,7 @@ const valid = {
   guardianName: 'Rosa Quispe Mamani',
   guardianEmail: 'rosa@correo.pe',
   guardianDni: '45871236',
+  guardianPhone: '987 654 321',
   studentName: 'Lucía Quispe',
   stage: 'primary',
   grade: '4',
@@ -41,6 +42,8 @@ describe('validateRegistration', () => {
   });
   it('exige DNI de 8 dígitos', () => {
     expect(validateRegistration({ ...valid, guardianDni: '1234567' }).errors.guardianDni).toBeDefined();
+    expect(validateRegistration({ ...valid, guardianPhone: '12' }).errors.guardianPhone).toBeDefined();
+    expect(validateRegistration({ ...valid, guardianPhone: 'abc123456' }).errors.guardianPhone).toBeDefined();
   });
 });
 
