@@ -100,10 +100,14 @@ export function materialFromApi(m: ApiMaterial | null | undefined): QuestionMate
   return { kind: m.kind as QuestionMaterial['kind'], value: m.url ?? '' };
 }
 
-/** Material del panel → material de la API. */
-export function materialToApi(m: QuestionMaterial | null): ApiMaterial {
-  if (!m) return { kind: 'none', text: null, url: null };
-  return m.kind === 'text' ? { kind: 'text', text: m.value, url: null } : { kind: m.kind, text: null, url: m.value };
+/**
+ * Material del panel → API. Al guardar, la API lo espera en tres campos sueltos, aunque lo devuelva agrupado en
+ * `material`: si se manda agrupado lo ignora sin avisar y la pregunta queda sin material.
+ */
+export function materialToApi(m: QuestionMaterial | null): { materialKind: string; materialText: string | null; materialUrl: string | null } {
+  if (!m) return { materialKind: 'none', materialText: null, materialUrl: null };
+  const isText = m.kind === 'text';
+  return { materialKind: m.kind, materialText: isText ? m.value : null, materialUrl: isText ? null : m.value };
 }
 
 export function questionFromApi(q: ApiQuestion): DiagnosticQuestionAdmin {
@@ -130,7 +134,7 @@ export function questionToApi(q: DiagnosticQuestionInput) {
     statement: q.prompt,
     options: [...q.options],
     correctOption: q.correctOption,
-    material: materialToApi(q.material),
+    ...materialToApi(q.material),
   };
 }
 

@@ -83,6 +83,17 @@ describe('parseQuestionForm', () => {
   it('rechaza una etapa inválida', () => {
     expect(parseQuestionForm(new FormData()).ok).toBe(false);
   });
+
+  it('avisa si el material quedó a medias, en vez de descartarlo', () => {
+    const parse = (materialKind: string, materialValue: string) => {
+      const form = new FormData();
+      for (const [k, v] of Object.entries({ stage: 'primary', grade: '2', schoolType: 'private', level: 'basic', prompt: 'x = ?', option1: 'a', option2: 'b', option3: 'c', option4: 'd', correctOption: '2', materialKind, materialValue })) form.set(k, v);
+      return parseQuestionForm(form);
+    };
+    expect(parse('image', '  ')).toMatchObject({ ok: false, error: expect.stringContaining('Escribe el texto o el enlace') });
+    expect(parse('', 'https://ejemplo.pe/i.png')).toMatchObject({ ok: false, error: expect.stringContaining('Elige el tipo') });
+    expect(parse('image', 'https://ejemplo.pe/i.png')).toMatchObject({ ok: true, value: { material: { kind: 'image', value: 'https://ejemplo.pe/i.png' } } });
+  });
 });
 
 describe('parseProspectFilters y filterProspects', () => {

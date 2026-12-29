@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { importPreviewFromApi, prospectDetailFromApi, questionToApi, type ApiProspectDetail } from './admin-mappers';
+import type { QuestionMaterial } from '@/types/diagnostic-admin';
+import { importPreviewFromApi, prospectDetailFromApi, questionFromApi, questionToApi, type ApiProspectDetail } from './admin-mappers';
 
 // Respuesta real de GET /admin/prospects/{id} (prospecto con resultado), recortada a 3 respuestas.
 const detail: ApiProspectDetail = {
@@ -71,7 +72,10 @@ describe('prospectDetailFromApi', () => {
 });
 
 describe('questionToApi y importPreviewFromApi', () => {
-  it('envía la forma de la API (statement, material con text/url)', () => {
+  const question = { stage: 'primary', grade: 6, schoolType: 'national', level: 'advanced', prompt: 'x', options: ['a', 'b', 'c', 'd'], correctOption: 2 } as const;
+  const sent = (material: QuestionMaterial | null) => questionToApi({ ...question, options: [...question.options], material });
+
+  it('envía la forma de la API (statement, material en campos sueltos)', () => {
     expect(questionToApi({ stage: 'primary', grade: 6, schoolType: 'national', level: 'advanced', prompt: 'x', options: ['a', 'b', 'c', 'd'], correctOption: 2, material: { kind: 'text', value: 'texto' } })).toEqual({
       stage: 'primary',
       grade: 6,
@@ -80,8 +84,24 @@ describe('questionToApi y importPreviewFromApi', () => {
       statement: 'x',
       options: ['a', 'b', 'c', 'd'],
       correctOption: 2,
-      material: { kind: 'text', text: 'texto', url: null },
+      materialKind: 'text',
+      materialText: 'texto',
+      materialUrl: null,
     });
+  });
+
+  it('manda el enlace de gráfica, imagen y video, y «none» sin material', () => {
+    for (const kind of ['chart', 'image', 'video'] as const) {
+      expect(sent({ kind, value: 'https://ejemplo.pe/m' })).toMatchObject({ materialKind: kind, materialText: null, materialUrl: 'https://ejemplo.pe/m' });
+    }
+    expect(sent(null)).toMatchObject({ materialKind: 'none', materialText: null, materialUrl: null });
+    // Agrupado, la API lo ignora sin avisar: la pregunta se guardaba sin su material.
+    expect(sent(null)).not.toHaveProperty('material');
+  });
+
+  it('lo que se lee de la API vuelve igual al guardar: editar el enunciado no borra el material', () => {
+    const read = questionFromApi({ id: 'q', stage: 'primary', grade: 6, schoolType: 'national', level: 'advanced', statement: 'x', options: ['a', 'b', 'c', 'd'], correctOption: 2, material: { kind: 'image', text: null, url: 'https://ejemplo.pe/i.png' } });
+    expect(questionToApi({ ...read, prompt: 'corregido' })).toMatchObject({ statement: 'corregido', materialKind: 'image', materialUrl: 'https://ejemplo.pe/i.png' });
   });
 
   it('lee la vista previa real: errores por fila y preguntas listas', () => {

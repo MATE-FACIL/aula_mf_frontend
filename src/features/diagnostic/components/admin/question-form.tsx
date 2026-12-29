@@ -1,7 +1,7 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
-import { SubmitButton, useResultToast } from '@/features/admin/components/action-form';
+import { startTransition, useActionState, useEffect, type FormEvent } from 'react';
+import { useResultToast } from '@/features/admin/components/action-form';
 import type { AdminActionState } from '@/features/admin/actions';
 import { saveQuestionAction } from '@/features/diagnostic/admin-actions';
 import {
@@ -20,7 +20,7 @@ import styles from './diagnostic-admin.module.css';
 // Formulario de una pregunta: alta y edición. Guarda UNA pregunta en la API (alta o edición, sin borrado).
 
 export function QuestionForm({ stage, question, onDone }: { stage: DiagnosticStage; question?: DiagnosticQuestionAdmin; onDone?: () => void }) {
-  const [state, formAction] = useActionState<AdminActionState, FormData>(saveQuestionAction, {});
+  const [state, formAction, saving] = useActionState<AdminActionState, FormData>(saveQuestionAction, {});
   useResultToast(state);
   useEffect(() => {
     if (state.at && !state.error) onDone?.();
@@ -28,8 +28,15 @@ export function QuestionForm({ stage, question, onDone }: { stage: DiagnosticSta
 
   const grades = GRADES[stage];
 
+  // Con `action={formAction}` React vacía el formulario también cuando hay un error: se perdería la pregunta escrita.
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    startTransition(() => formAction(data));
+  };
+
   return (
-    <form action={formAction} className={styles.form} aria-label={question ? 'Editar pregunta' : 'Agregar pregunta'}>
+    <form onSubmit={submit} className={styles.form} aria-label={question ? 'Editar pregunta' : 'Agregar pregunta'}>
       <input type="hidden" name="stage" value={stage} />
       {question && <input type="hidden" name="id" value={question.id} />}
       <div className={styles.fields}>
@@ -82,7 +89,9 @@ export function QuestionForm({ stage, question, onDone }: { stage: DiagnosticSta
 
       {state.error && <p className={styles.error} role="alert">{state.error}</p>}
       <div className={styles.actions}>
-        <SubmitButton className="btn--primary" pendingLabel="Guardando…">{question ? 'Guardar cambios' : 'Agregar pregunta'}</SubmitButton>
+        <button type="submit" className="btn btn--primary" disabled={saving} aria-busy={saving}>
+          {saving ? 'Guardando…' : question ? 'Guardar cambios' : 'Agregar pregunta'}
+        </button>
         {onDone && <button className="btn" type="button" onClick={onDone}>Cancelar</button>}
       </div>
     </form>

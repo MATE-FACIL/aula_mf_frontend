@@ -96,6 +96,9 @@ export function parseQuestionForm(form: FormData): QuestionFormResult {
   const option = (n: number) => text(form.get(`option${n}`));
   const materialKind = text(form.get('materialKind')) as MaterialKind | '';
   const materialValue = text(form.get('materialValue'));
+  // A medias no se puede guardar: antes se descartaba sin avisar.
+  if (materialKind && !materialValue) return { ok: false, error: 'Escribe el texto o el enlace del material, o elige «Sin material».' };
+  if (!materialKind && materialValue) return { ok: false, error: 'Elige el tipo de material, o borra su texto o enlace si la pregunta no lleva.' };
   const question: DiagnosticQuestionInput = {
     id: text(form.get('id')) || undefined,
     stage,
@@ -105,7 +108,7 @@ export function parseQuestionForm(form: FormData): QuestionFormResult {
     prompt: text(form.get('prompt')),
     options: [option(1), option(2), option(3), option(4)],
     correctOption: Number(text(form.get('correctOption'))),
-    material: materialKind && materialValue ? { kind: materialKind, value: materialValue } : null,
+    material: materialKind ? { kind: materialKind, value: materialValue } : null,
   };
   const problem = checkQuestion(question)[0];
   return problem ? { ok: false, error: problem.message } : { ok: true, value: question };
