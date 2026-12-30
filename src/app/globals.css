@@ -55,6 +55,12 @@
   --area-ia: var(--ruta-future);
   --area-digitales: var(--ruta-creator);
 
+  /* Barra de desplazamiento: los morados de clases.matefacilacademy.org */
+  --scroll-pulgar: #6c32d9;
+  --scroll-pulgar-activo: #5322b7;
+  --scroll-pista: #f5f0ff;
+  --scroll-borde: #e8e1f5;
+
   --topbar-h: 4.1rem;
   --gutter: clamp(16px, 3vw, 32px);
 
@@ -93,6 +99,10 @@
   --login-fondo: #0e1527;
   --login-rosa: #3b1a33;
   --login-verde: #10332a;
+  --scroll-pulgar: #9a6bff;
+  --scroll-pulgar-activo: #b796ff;
+  --scroll-pista: #1b1736;
+  --scroll-borde: #2f2857;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -126,6 +136,28 @@ a, button { -webkit-touch-callout: none; }
 /* App instalada: sin «tirar para recargar» (recargaría la página en medio de una evaluación). */
 @media (display-mode: standalone) {
   html { overscroll-behavior-y: none; }
+}
+
+/* Barra de desplazamiento morada en forma de pastilla. Solo con ratón: en móviles y tabletas se queda la del sistema,
+   que flota sobre el contenido y no ocupa ancho. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    min-width: 44px; min-height: 44px; border: 2px solid transparent; border-radius: 99px;
+    background: var(--scroll-pulgar) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--scroll-pulgar-activo); }
+
+  /* La de la página es más ancha y lleva pista lila; las de dentro (menú, tablas, chat) van sobre su propio fondo. */
+  :is(html, body)::-webkit-scrollbar { width: 15px; height: 15px; }
+  :is(html, body)::-webkit-scrollbar-track { background: var(--scroll-pista); border-left: 1px solid var(--scroll-borde); }
+  :is(html, body)::-webkit-scrollbar-thumb { border-width: 3px; }
+
+  /* Firefox. Va aparte porque en Chrome y Edge scrollbar-color anula el diseño de arriba. */
+  @supports not selector(::-webkit-scrollbar) {
+    html { scrollbar-color: var(--scroll-pulgar) var(--scroll-pista); }
+  }
 }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--ruta-innovator); outline-offset: 3px; border-radius: 6px; }
